@@ -1,0 +1,16 @@
+## <summary>Donut Dash game server.</summary>
+
+########################################
+## <summary>
+##	Read the Donut Dash configuration.
+## </summary>
+## <param name="domain">
+##	<summary>Domain allowed access.</summary>
+## </param>
+#
+interface(`donutdash_read_config',`
+	gen_require(`
+		type donutdash_etc_t;
+	')
+	read_files_pattern($1, donutdash_etc_t, donutdash_etc_t)
+')

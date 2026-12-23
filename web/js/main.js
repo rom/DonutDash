@@ -10,7 +10,7 @@ import { Hud } from './ui/hud.js';
 import { screens } from './ui/screens.js';
 import { h, $, moveFocus } from './ui/dom.js';
 import { icon } from './ui/icons.js';
-import { T, loadLangs, setLang } from './i18n.js';
+import { T, loadLangs, setLang, LANGS } from './i18n.js';
 import { settings, saveSettings, progress, saveProgress, currentLang } from './profile.js';
 import { input, bindingText, isTouch } from './input.js';
 import { sound } from './audio/sound.js';
@@ -27,7 +27,7 @@ class App {
 
   async start() {
     this.ui = $('#ui'); this.canvas = $('#view');
-    await Promise.all([loadLangs(), fetch('api/config').then((r) => r.json()).then((c) => Object.assign(this.config, c)).catch(() => {})]); if (!settings.lang && this.config.language) settings.lang = this.config.language; setLang(currentLang());
+    await Promise.all([loadLangs(), fetch('api/config').then((r) => r.json()).then((c) => Object.assign(this.config, c)).catch(() => {})]); if (!settings.lang && this.config.language) settings.lang = this.config.language; if (LANGS.includes(params.get('lang'))) { settings.lang = params.get('lang'); saveSettings(); } setLang(currentLang());
     try { this.stage = new Stage(this.canvas); } catch (e) { console.error(e); this.loading(T('nogl'), 0, true); return; }
     this.stage.say = (n) => sound.play(n); this.stage.bossName = (id) => this.bossTitle(id); this.scene = new TitleScene(this.stage); this.hud = new Hud($('#hud')); this.applySettings(); this.touchUI(); input.attach(this.canvas, $('#touch'));
     input.onPause = (k) => this.pauseKey(k); input.onAny = (e) => this.any(e); input.onNav = (d) => { if (this.ui.hidden) return false; sound.play('hover'); return moveFocus(d, this.ui); };
@@ -45,7 +45,7 @@ class App {
   fullscreen() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => {}); }
   // the arcade launcher's bridge understands this message; nothing secret in it
   exitToArcade() { this.endRun(); window.parent.postMessage({ source: 'arcade-bridge', type: 'exit', reason: 'menu' }, '*'); }
-  touchUI() { const b = (a, ic, t) => h('div.tbtn.t-' + a, { 'data-a': a, role: 'button', 'aria-label': T('act.' + a) }, ic ? icon(ic) : t); $('#touch').replaceChildren(h('div.stick', h('div.knob')), b('pause', 'pause'), b('next', 'swap'), b('laugh', '', 'HA'), b('dash', 'dash'), b('tool', 'tool:hammer'), b('jump', 'jump')); if (input.fingers) { const s = $('#touch'); input.onStick = (f) => { const base = $('.stick', s), knob = $('.knob', s); base.classList.toggle('on', !!f); if (f) { base.style.left = f.ox + 'px'; base.style.top = f.oy + 'px'; knob.style.transform = `translate(${f.dx}px,${f.dy}px)`; } }; } }
+  touchUI() { const b = (a, ic, t) => h('div.tbtn.t-' + a, { 'data-a': a, role: 'button', 'aria-label': T('act.' + a) }, ic ? icon(ic) : t); $('#touch').replaceChildren(h('div.stick', h('div.knob')), b('pause', 'pause'), b('next', 'swap'), b('laugh', '', 'HA'), b('dash', 'dash'), b('tool', 'tool:hammer'), b('jump', 'jump')); if (input.fingers) { const s = $('#touch'); input.onStick = (f) => { const base = $('.stick', s), knob = $('.knob', s); base.classList.toggle('on', !!f); if (f) { base.style.left = f.ox + 'px'; base.style.top = f.oy + 'px'; knob.style.transform = `translate(${f.dx}px,${f.dy}px)`; } else base.style.left = base.style.top = knob.style.transform = ''; }; } }
 
   // --- screens ------------------------------------------------------------------
   show(name, args, keep) {

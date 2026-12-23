@@ -1,0 +1,39 @@
+# AppArmor profile for Donut Dash (Debian, Ubuntu, SUSE).
+# Install:  sudo cp deploy/apparmor/usr.local.bin.donutdash /etc/apparmor.d/
+#           sudo apparmor_parser -r /etc/apparmor.d/usr.local.bin.donutdash
+abi <abi/3.0>,
+include <tunables/global>
+
+profile donutdash /usr/local/bin/donutdash flags=(enforce) {
+  include <abstractions/base>
+  include <abstractions/nameservice>
+
+  capability net_bind_service,
+  capability setpcap,
+  capability setuid,
+  capability setgid,
+  capability chown,
+
+  network inet stream,
+  network inet6 stream,
+  network unix dgram,
+
+  /usr/local/bin/donutdash mr,
+  /etc/donutdash/ r,
+  /etc/donutdash/** r,
+  /etc/letsencrypt/live/** r,
+  /etc/letsencrypt/archive/** r,
+  owner /var/lib/donutdash/ rw,
+  owner /var/lib/donutdash/** rwk,
+  owner /var/lib/private/donutdash/ rw,
+  owner /var/lib/private/donutdash/** rwk,
+  /var/lib/donutdash-acme/** r,
+  /dev/null rw,
+  /proc/sys/net/core/somaxconn r,
+  /sys/kernel/mm/transparent_hugepage/hpage_pmd_size r,
+  owner /proc/@{pid}/** r,
+
+  deny /** x,
+  deny ptrace,
+  deny mount,
+}

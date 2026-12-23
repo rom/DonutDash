@@ -1,0 +1,7 @@
+/usr/local/bin/donutdash                 --  gen_context(system_u:object_r:donutdash_exec_t,s0)
+/etc/donutdash(/.*)?                         gen_context(system_u:object_r:donutdash_etc_t,s0)
+/etc/donutdash/tls(/.*)?                     gen_context(system_u:object_r:donutdash_cert_t,s0)
+/var/lib/donutdash(/.*)?                     gen_context(system_u:object_r:donutdash_var_lib_t,s0)
+/var/lib/private/donutdash(/.*)?             gen_context(system_u:object_r:donutdash_var_lib_t,s0)
+/var/lib/donutdash-acme(/.*)?                gen_context(system_u:object_r:donutdash_cert_t,s0)
+/etc/systemd/system/donutdash.*          --  gen_context(system_u:object_r:donutdash_unit_file_t,s0)

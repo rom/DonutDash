@@ -1,9 +1,0 @@
-<!doctype html><meta charset=utf-8><style>body{margin:0;background:#000}canvas{width:100vw;height:100vh;display:block}</style><canvas id=c></canvas><script type=module>
-import {Stage} from '/js/view/stage.js';import {Game} from '/js/sim/game.js';import {botInput} from '/js/sim/ai.js';
-const q=new URLSearchParams(location.search),st=new Stage(document.getElementById('c'));st.setQuality(q.get('q')||'high');const n=+(q.get('level')||1);
-const g=new Game({level:n,diff:'normal',seed:+(q.get('seed')||1000+n*77),players:[{char:'duo',stats:{strength:10+n,stamina:120,hp:900}}]});window.g=g;window.st=st;
-await st.load(g);const T=+(q.get('t')||4);let i=0;while(g.time<T&&g.state!='win'&&i++<9e3){g.step([botInput(g,g.players[0])]);if(i%2==0){const ev=g.events.splice(0);if(T-g.time<1.2){ev.forEach(e=>st.event(e));st.sync(g,1/30);st.follow(st.cams[0],g.players[0],g,1/30)}}}
-st.cams[0].s.init=false;for(let k=0;k<3;k++){st.sync(g,1/60);st.follow(st.cams[0],g.players[0],g,1/60)}
-if(q.has('cam')){const c=q.get('cam').split(',').map(Number),s=g.world.start;st.shot(st.cams[0],[s.x+c[0],g.world.height(s.x,s.z)+c[1],s.z+c[2]],[s.x+c[3],g.world.height(s.x,s.z)+c[4],s.z+c[5]],c[6]||50)}
-st.render();st.render();document.title='ready '+st.renderer.info.render.calls+' '+st.renderer.info.render.triangles+' '+g.state;
-</script>

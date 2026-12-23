@@ -180,6 +180,8 @@ export class Game {
   move(p, dt) {
     const w = this.world;
     p.x += p.vx * dt; p.z += p.vz * dt;
+    // two heroes in the same level do not stand inside each other
+    if (!w.track) for (const q of this.players) if (q !== p && !q.dead && !p.dead && Math.abs(q.y - p.y) < 2) { const d = dist2(p, q) || 0.01, m = (p.r + q.r) * 0.95 - d; if (m > 0) { p.x += ((p.x - q.x) / d || 1) * m * 0.5; p.z += ((p.z - q.z) / d) * m * 0.5; } }
     this.collide(p); w.clamp(p, p.r);
     const g = w.height(p.x, p.z);
     p.vy -= G * dt; p.y += p.vy * dt;

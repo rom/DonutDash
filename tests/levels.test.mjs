@@ -26,3 +26,10 @@ for (const diff of process.env.ALL_DIFFS ? DIFF_IDS : (process.env.DIFFS || 'nor
     assert.fail(log.join(' | '));
   });
 }
+test('two players can win together and never stand inside each other', () => {
+  for (const n of [1, 5, 12]) {
+    const g = new Game({ level: n, diff: 'easy', seed: 77 + n, players: [{ char: 'meg', stats: statsAt(n) }, { char: 'bob', stats: statsAt(n) }] }); let close = 0;
+    while (g.state !== 'win' && g.state !== 'lose' && g.time < 420) { g.step(g.players.map((p) => botInput(g, p))); g.events.length = 0; const [a, b] = g.players; close = !a.dead && !b.dead && Math.hypot(a.x - b.x, a.z - b.z) < 0.6 && Math.abs(a.y - b.y) < 1 ? close + 1 : 0; assert.ok(close < 30, `level ${n}: half a second in the same spot`); }
+    assert.equal(g.state, 'win', `level ${n}`);
+  }
+});

@@ -57,9 +57,11 @@ computers, phones and TVs on your network reach it, add `-listen 0.0.0.0`.
 | | |
 |---|---|
 | ![The Stone Boss](docs/images/stoneboss.jpg) The Stone Boss | ![Donut Cloud](docs/images/donutcloud.jpg) Donut Cloud |
-| ![Mr Pepperoni](docs/images/pepperoni.jpg) Mr Pepperoni | ![Parmesan Pastarotta](docs/images/pastarotta.jpg) Parmesan Pastarotta |
-| ![Kapten Karamellstorm](docs/images/karamellstorm.jpg) Kapten Karamellstorm | ![Infinity Galaxy Shark](docs/images/galaxyshark.jpg) Infinity Galaxy Shark |
-| ![SprinkleZilla Supreme](docs/images/sprinklezilla.jpg) SprinkleZilla Supreme | ![Lava um Supreme](docs/images/lavaum.jpg) Lava um Supreme |
+| ![Mr Pepperoni](docs/images/pepperoni.jpg) Mr Pepperoni | ![Glacé the Frosting Dragon](docs/images/frostdragon.jpg) Glacé the Frosting Dragon |
+| ![Parmesan Pastarotta](docs/images/pastarotta.jpg) Parmesan Pastarotta | ![Kapten Karamellstorm](docs/images/karamellstorm.jpg) Kapten Karamellstorm |
+| ![Infinity Pepperoni Dragon](docs/images/pepdragon.jpg) Infinity Pepperoni Dragon | ![Infinity Galaxy Shark](docs/images/galaxyshark.jpg) Infinity Galaxy Shark |
+| ![Omega Drill Dragon Bob](docs/images/drilldragon.jpg) Omega Drill Dragon Bob | ![SprinkleZilla Supreme](docs/images/sprinklezilla.jpg) SprinkleZilla Supreme |
+| ![Salmiak the Liquorice Dragon](docs/images/lakrits.jpg) Salmiak the Liquorice Dragon | ![Lava um Supreme](docs/images/lavaum.jpg) Lava um Supreme |
 
 ### Films, menus and Swedish
 

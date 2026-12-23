@@ -87,7 +87,8 @@ class App {
   async filmScene(which, then) {
     this.show(null); this.mode('load'); const o = which === 'opening', game = new Game({ level: { world: o ? 'woods' : 'planet', goal: 'feast', food: o ? 'donut' : 'mix', target: 1 }, levelNo: 1, seed: o ? 1077 : 77, scenery: true, players: [] }); if (o) { const w = game.world, clear = (q, x, z, r) => Math.hypot(q.x - x, q.z - z) > r; w.obstacles = w.obstacles.filter((q) => clear(q, 0, 2, 12) && clear(q, -7, 22, 17)); } if (!(await this.load(game))) return; $('#hud').replaceChildren(); this.setCams(1); this.loaded(); sound.music(o ? 1 : 31); this.runFilm((o ? openingFilm : endingFilm)(this.stage), () => { this.film = null; this.stage.dropActors(); then(); });
   }
-  filmOnly(w) { this.filmScene(w, () => this.title()); }
+  filmOnly(w) { this.filmScene(w, () => (w === 'ending' ? this.credits(() => this.title()) : this.title())); }
+  credits(done) { this.mode('over'); this.show('about', { done }); }
 
   finished() { // win or lose, a moment after the last event
     const g = this.game, p = this.play, r = g.result, lost = { ko: 'lose.ko', time: 'lose.time', place: 'lose.place' }[r.why], out = { ...r, head: r.won ? (g.boss ? T('win.boss', { b: T('boss.' + g.boss.id) }) : T('win.head')) : T(lost) }; this.mode('over');
@@ -96,7 +97,7 @@ class App {
     if (p.mode === 'rush') { const i = RUSH.indexOf(p.level); if (r.won && i + 1 < RUSH.length) { out.actions = [[T('rush.n', { a: i + 2, b: RUSH.length }), () => this.begin({ ...p, level: RUSH[i + 1], lives: g.lives })], [T('title'), () => this.over(() => this.title())]]; delete out.stars; return this.show('result', out); } if (r.won) out.head = T('win.all'); delete out.stars; return this.over(() => { out.actions = [[T('again'), () => this.rush()], [T('title'), () => this.title()]]; this.show('result', out); }); }
     const d = this.diff, n = p.level; if (r.won) { const first = n > progress.won[d], up = levelUp(progress.stats, n, r.score, first); progress.stats = up.stats; out.gain = up.gain; if (first) { progress.won[d] = n; out.tool = TOOL_IDS.find((t) => TOOLS[t].unlock === n + 1); } progress.stars[d][n] = Math.max(progress.stars[d][n] || 0, r.stars); if (r.score > (progress.best[d][n] || 0)) { out.record = !!progress.best[d][n]; progress.best[d][n] = r.score; } if (n === 40) progress.ended = true; saveProgress(); }
     if (r.won && n < 40) { out.actions = [[T('next'), () => this.begin({ ...p, level: n + 1 })], [T('map'), () => this.over(() => this.toMap(p))]]; [1, 2, 3].forEach((k) => k <= r.stars && setTimeout(() => sound.play('star', { i: k - 1 }), k * 250)); return this.show('result', out); }
-    if (r.won) return this.filmScene('ending', () => { out.head = T('win.all'); this.mode('over'); this.over(() => { out.actions = [[T('title'), () => this.title()]]; this.show('result', out); }); });
+    if (r.won) return this.filmScene('ending', () => this.credits(() => { out.head = T('win.all'); this.over(() => { out.actions = [[T('title'), () => this.title()]]; this.show('result', out); }); }));
     this.over(() => { out.actions = [[T('again'), async () => { await this.newRun('campaign', p.players); this.begin(p, true); }], [T('map'), () => this.toMap(p)]]; this.show('result', out); });
   }
   async toMap(p) { await this.title(); if (this.screen === 'title') this.show('map', { players: p.players, level: Math.min(40, p.level + 1) }); }

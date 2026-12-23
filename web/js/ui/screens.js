@@ -16,11 +16,14 @@ const diffPick = (app, redraw) => h('div.field', h('h2', T('diff')), seg(DIFF_ID
 
 const limits = (d) => { const t = LEVELS.filter((l) => l.time).map((l) => timeLimit(l, d)); return clock(Math.min(...t)) + ' – ' + clock(Math.max(...t)); };
 
+// who made the game; the names are the same in every language
+const CREDITS = [['idea', 'Bo Thorell'], ['design', 'Farfar Robert'], ['build', 'Claude']];
+
 export const screens = {
   title(app) {
     const next = Math.min(40, progress.won[app.diff] + 1);
     return h('section.title', h('div.logo', { 'aria-label': 'Donut Dash', role: 'heading', 'aria-level': '1' }, h('div', { 'aria-hidden': 'true' }, 'D', icon('donut'), 'NUT'), h('div.dash', { 'aria-hidden': 'true' }, 'DASH')), h('p.tag', T('app.tagline')),
-      h('nav', btn(next > 1 ? T('menu.continue', { n: next }) : T('menu.play'), () => app.show('map', { players: 1 }), 'big first'), h('div.grid2', btn(T('menu.two'), () => app.show('map', { players: 2 })), btn(T('menu.online'), () => app.show('online')), btn(T('menu.race'), () => app.show('race')), btn(T('menu.rush'), () => app.show('rush')), btn(T('menu.scores'), () => app.show('scores')), btn(T('menu.heroes'), () => app.show('gallery')), btn(T('menu.settings'), () => app.show('settings')), btn(T('menu.help'), () => app.show('help'))), h('div.row', btn(T('menu.demo'), () => app.demo(), 'small'), document.fullscreenEnabled && btn(T('menu.full'), () => app.fullscreen(), 'small', 'full'), app.framed && btn(T('menu.arcade'), () => app.exitToArcade(), 'small'))),
+      h('nav', btn(next > 1 ? T('menu.continue', { n: next }) : T('menu.play'), () => app.show('map', { players: 1 }), 'big first'), h('div.grid2', btn(T('menu.two'), () => app.show('map', { players: 2 })), btn(T('menu.online'), () => app.show('online')), btn(T('menu.race'), () => app.show('race')), btn(T('menu.rush'), () => app.show('rush')), btn(T('menu.scores'), () => app.show('scores')), btn(T('menu.heroes'), () => app.show('gallery')), btn(T('menu.settings'), () => app.show('settings')), btn(T('menu.help'), () => app.show('help'))), h('div.row', btn(T('menu.demo'), () => app.demo(), 'small'), btn(T('menu.about'), () => app.show('about'), 'small'), document.fullscreenEnabled && btn(T('menu.full'), () => app.fullscreen(), 'small', 'full'), app.framed && btn(T('menu.arcade'), () => app.exitToArcade(), 'small'))),
       flags(app), h('div.ver', app.config.version ? 'v' + app.config.version.replace(/^v/, '') : ''));
   },
 
@@ -82,6 +85,15 @@ export const screens = {
   },
 
   pause(app) { const net = app.play?.mode === 'net'; return h('section.dialog', { role: 'dialog', 'aria-label': T('pause.head') }, h('h1', T('pause.head')), btn(T('pause.resume'), () => app.resume(), 'big first'), !net && btn(T('pause.restart'), () => app.restart()), btn(T('menu.settings'), () => app.show('settings', { paused: true })), btn(T('menu.help'), () => app.show('help', { paused: true })), btn(net ? T('net.leave') : T('pause.quit'), () => app.quit()), app.framed && btn(T('menu.arcade'), () => app.exitToArcade()), app.framed && h('p.note', T('pause.arcadehint')), h('p.note', ['jump', 'tool', 'dash', 'laugh', 'next'].map((x) => T('act.' + x) + ': ' + bindingText(x)).join('  ·  '))); },
+
+  // 'about' on the main menu, and the credits after the last film (a.done goes on)
+  about(app, a = {}) {
+    const born = performance.now(), end = !!a.done, head = T(end ? 'credits.head' : 'menu.about');
+    return h('section.dialog.credits', { role: 'dialog', 'aria-label': head }, h('h1', head), h('div.donuts', { 'aria-hidden': 'true' }, CREDITS.map(() => icon('donut'))), !end && h('p', T('about.game')),
+      h('dl', CREDITS.map(([k, who], i) => h('div', { vars: { d: 0.25 + i * (end ? 0.7 : 0.15) + 's' } }, h('dt', T('credits.' + k)), h('dd', who)))), end ? h('p.lead', T('credits.thanks')) : h('p.note', T('about.with') + (app.config.version ? ' · v' + app.config.version.replace(/^v/, '') : '')),
+      // the key that skips the film must not close the credits as well
+      end ? btn(T('continue'), () => { if (performance.now() - born > 600) a.done(); }, 'big first') : btn(T('back'), () => app.title(), 'back big first'));
+  },
 
   confirm(app, a) { return h('section.dialog', { role: 'alertdialog', 'aria-label': a.text }, h('p.lead', a.text), btn(T('yes'), a.yes, 'danger'), btn(T('no'), a.no, 'big first')); },
 

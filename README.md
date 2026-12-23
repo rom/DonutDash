@@ -88,6 +88,14 @@ computers, phones and TVs on your network reach it, add `-listen 0.0.0.0`.
 `make test` needs Go and Node 20 or newer. It checks the server and lets a bot win all forty
 levels. `make test-e2e` also needs Playwright with Chromium and plays the real client.
 
+## Credits
+
+- Game idea: Bo Thorell
+- Game design: Farfar Robert
+- Game implementation: Claude
+
+The game shows them after the last film and under *About* on the main menu.
+
 ## Licences
 
 Donut Dash is under the licence in [LICENSE](LICENSE). It includes three.js (MIT,

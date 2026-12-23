@@ -5,7 +5,7 @@ import { T, num, date, clock, lapTime, lang, LANGS, has } from '../i18n.js';
 import { settings, saveSettings, progress, wipeProgress, resetKeys, THEMES, ACTIONS } from '../profile.js';
 import { input, keyName, bindingText } from '../input.js';
 import { sound } from '../audio/sound.js';
-import { LEVELS, DIFFS, DIFF_IDS, TOOLS, TOOL_IDS, FOODS, FOOD_PTS, ROBOTS, MONSTERS, BOSS_IDS, CHARS, WORLD_IDS, xpRank } from '../sim/data.js';
+import { LEVELS, DIFFS, DIFF_IDS, TOOLS, TOOL_IDS, FOODS, FOOD_PTS, ROBOTS, MONSTERS, BOSS_IDS, CHARS, timeLimit, WORLD_IDS, xpRank } from '../sim/data.js';
 
 const btn = (text, onclick, c = '', ic) => h('button' + (c ? '.' + c.split(' ').join('.') : ''), { type: 'button', onclick }, ic && icon(ic), h('span', text));
 const seg = (items, cur, pick, label) => h('div.seg', { role: 'radiogroup', 'aria-label': label }, items.map(([v, t]) => h('button' + (v === cur ? '.on' : ''), { type: 'button', role: 'radio', 'aria-checked': String(v === cur), onclick: () => pick(v) }, t)));
@@ -14,11 +14,16 @@ export const flags = (app, c = '') => h('div.flags' + (c ? '.' + c : ''), { role
 const charPick = (cur, pick, small) => h('div.chars' + (small ? '.small' : ''), Object.keys(CHARS).map((c) => h('button.char' + (c === cur ? '.on' : ''), { type: 'button', 'aria-pressed': String(c === cur), title: T('char.' + c + '.d'), onclick: () => pick(c) }, icon('char:' + c), h('span', T('char.' + c)))));
 const diffPick = (app, redraw) => h('div.field', h('h2', T('diff')), seg(DIFF_IDS.map((d) => [d, T('diff.' + d)]), app.diff, (d) => { settings.diff = d; saveSettings(); redraw(); }, T('diff')), h('p.note', T('diff.' + app.diff + '.d')));
 
+const limits = (d) => { const t = LEVELS.filter((l) => l.time).map((l) => timeLimit(l, d)); return clock(Math.min(...t)) + ' – ' + clock(Math.max(...t)); };
+
+// who made the game; the names are the same in every language
+const CREDITS = [['idea', 'Bo Thorell'], ['design', 'Farfar Robert'], ['build', 'Claude']];
+
 export const screens = {
   title(app) {
     const next = Math.min(40, progress.won[app.diff] + 1);
     return h('section.title', h('div.logo', { 'aria-label': 'Donut Dash', role: 'heading', 'aria-level': '1' }, h('div', { 'aria-hidden': 'true' }, 'D', icon('donut'), 'NUT'), h('div.dash', { 'aria-hidden': 'true' }, 'DASH')), h('p.tag', T('app.tagline')),
-      h('nav', btn(next > 1 ? T('menu.continue', { n: next }) : T('menu.play'), () => app.show('map', { players: 1 }), 'big first'), h('div.grid2', btn(T('menu.two'), () => app.show('map', { players: 2 })), btn(T('menu.online'), () => app.show('online')), btn(T('menu.race'), () => app.show('race')), btn(T('menu.rush'), () => app.show('rush')), btn(T('menu.scores'), () => app.show('scores')), btn(T('menu.heroes'), () => app.show('gallery')), btn(T('menu.settings'), () => app.show('settings')), btn(T('menu.help'), () => app.show('help'))), h('div.row', btn(T('menu.demo'), () => app.demo(), 'small'), document.fullscreenEnabled && btn(T('menu.full'), () => app.fullscreen(), 'small', 'full'), app.framed && btn(T('menu.arcade'), () => app.exitToArcade(), 'small'))),
+      h('nav', btn(next > 1 ? T('menu.continue', { n: next }) : T('menu.play'), () => app.show('map', { players: 1 }), 'big first'), h('div.grid2', btn(T('menu.two'), () => app.show('map', { players: 2 })), btn(T('menu.online'), () => app.show('online')), btn(T('menu.race'), () => app.show('race')), btn(T('menu.rush'), () => app.show('rush')), btn(T('menu.scores'), () => app.show('scores')), btn(T('menu.heroes'), () => app.show('gallery')), btn(T('menu.settings'), () => app.show('settings')), btn(T('menu.help'), () => app.show('help'))), h('div.row', btn(T('menu.demo'), () => app.demo(), 'small'), btn(T('menu.about'), () => app.show('about'), 'small'), document.fullscreenEnabled && btn(T('menu.full'), () => app.fullscreen(), 'small', 'full'), app.framed && btn(T('menu.arcade'), () => app.exitToArcade(), 'small'))),
       flags(app), h('div.ver', app.config.version ? 'v' + app.config.version.replace(/^v/, '') : ''));
   },
 
@@ -45,7 +50,7 @@ export const screens = {
   },
 
   gallery(app, a = {}) {
-    const groups = [['gal.heroes', 'char', ['duo', 'meg', 'bob', 'mini']], ['gal.monsters', 'mon', Object.keys(MONSTERS)], ['gal.robots', 'robot', ROBOTS], ['gal.bosses', 'boss', BOSS_IDS]], id = a.id || 'duo', kind = a.kind || 'char', known = (k, x) => k !== 'boss' || app.config.unlockAll || progress.met.includes(x); app.scene.showActor(id);
+    const groups = [['gal.heroes', 'char', Object.keys(CHARS)], ['gal.monsters', 'mon', Object.keys(MONSTERS)], ['gal.robots', 'robot', ROBOTS], ['gal.bosses', 'boss', BOSS_IDS]], id = a.id || 'duo', kind = a.kind || 'char', known = (k, x) => k !== 'boss' || app.config.unlockAll || progress.met.includes(x); app.scene.showActor(id);
     return h('section.gallery', h('header', btn(T('back'), () => app.title(), 'back'), h('h1', T('gal.head'))), h('div.gcard', h('h2', T(kind + '.' + id)), h('p', T(kind + '.' + id + '.d')), kind === 'boss' && h('p.quote', T('boss.' + id + '.say')), btn(T('gal.act'), () => app.scene.act())), h('div.glist', groups.map(([t, k, l]) => h('div', h('h3', T(t)), h('div', l.map((x) => h('button' + (x === id ? '.on' : ''), { type: 'button', disabled: !known(k, x), title: known(k, x) ? '' : T('gal.unknown'), onclick: () => app.show('gallery', { id: x, kind: k }, true) }, known(k, x) ? T(k + '.' + x) : '???')))))));
   },
 
@@ -76,10 +81,19 @@ export const screens = {
     return page(T('help.head'), back, h('div.toc', S.map((s) => btn(T('help.' + s), () => $('#h-' + s).scrollIntoView({ behavior: settings.motion ? 'auto' : 'smooth' }), 'small'))), sec('story', 'help.story', P('help.story.1', 'help.story.2', 'help.story.3')), sec('goals', 'help.goals', list(['feast', 'fight', 'smash', 'robots', 'rescue', 'race', 'boss'].map((g) => [g, T('gtype.' + g), T('help.goal.' + g)]))),
       sec('controls', 'help.controls', h('table.keys', h('thead', h('tr', h('th'), h('th', T('map.p', { n: 1 })), h('th', T('map.p', { n: 2 })))), h('tbody', ACTIONS.map((x) => h('tr', h('td', T('act.' + x)), [0, 1].map((p) => h('td', settings.keys[p][x].map((c) => h('kbd', keyName(c))))))))), P('help.controls.1', 'help.controls.touch', 'set.pad')), sec('laugh', 'help.laugh', P('help.laugh.1')), sec('tools', 'help.tools', list(TOOL_IDS.map((t) => ['tool:' + t, T('tool.' + t), T('tool.' + t + '.d') + ' (' + T('help.tool.from', { n: TOOLS[t].unlock }) + ')']))), sec('robots', 'help.robots', P('help.robots.1'), list(ROBOTS.map((r) => ['gear', T('robot.' + r), T('robot.' + r + '.d')]))),
       sec('food', 'help.food', h('table', h('tbody', [...FOODS, 'golden'].map((f) => h('tr', h('td', T('food.' + f)), h('td.r', num(FOOD_PTS[f])))))), P('help.food.1')), sec('monsters', 'help.monsters', list(Object.keys(MONSTERS).map((m) => [null, T('mon.' + m), T('mon.' + m + '.d')]))), sec('bosses', 'help.bosses', P('help.bosses.1'), list(LEVELS.map((L, i) => [L, i + 1]).filter(([L]) => L.boss).map(([L, n]) => [null, T('boss.' + L.boss) + ' (' + T('map.level', { n }).toLowerCase() + ')', T('boss.' + L.boss + '.d')]))),
-      sec('diffs', 'help.diffs', h('div.table', h('table', h('thead', h('tr', h('th'), ['lives', 'hp', 'dmg', 'score'].map((k) => h('th.r', T('help.diff.' + k))))), h('tbody', DIFF_IDS.map((d) => h('tr', h('td', T('diff.' + d)), h('td.r', DIFFS[d].lives), ['hp', 'dmg', 'score'].map((k) => h('td.r', Math.round(DIFFS[d][k] * 100) + ' %')))))))), sec('modes', 'help.modes', P('help.modes.1', 'help.modes.2', 'help.modes.3', 'help.modes.4', 'help.modes.5')), sec('score', 'help.score', P('help.score.1')));
+      sec('diffs', 'help.diffs', h('div.table', h('table', h('thead', h('tr', h('th'), ['lives', 'time', 'hp', 'dmg', 'score'].map((k) => h('th.r', T('help.diff.' + k))))), h('tbody', DIFF_IDS.map((d) => h('tr', h('td', T('diff.' + d)), h('td.r', DIFFS[d].lives), h('td.r', limits(d)), ['hp', 'dmg', 'score'].map((k) => h('td.r', Math.round(DIFFS[d][k] * 100) + ' %')))))))), sec('modes', 'help.modes', P('help.modes.1', 'help.modes.2', 'help.modes.3', 'help.modes.4', 'help.modes.5')), sec('score', 'help.score', P('help.score.1')));
   },
 
   pause(app) { const net = app.play?.mode === 'net'; return h('section.dialog', { role: 'dialog', 'aria-label': T('pause.head') }, h('h1', T('pause.head')), btn(T('pause.resume'), () => app.resume(), 'big first'), !net && btn(T('pause.restart'), () => app.restart()), btn(T('menu.settings'), () => app.show('settings', { paused: true })), btn(T('menu.help'), () => app.show('help', { paused: true })), btn(net ? T('net.leave') : T('pause.quit'), () => app.quit()), app.framed && btn(T('menu.arcade'), () => app.exitToArcade()), app.framed && h('p.note', T('pause.arcadehint')), h('p.note', ['jump', 'tool', 'dash', 'laugh', 'next'].map((x) => T('act.' + x) + ': ' + bindingText(x)).join('  ·  '))); },
+
+  // 'about' on the main menu, and the credits after the last film (a.done goes on)
+  about(app, a = {}) {
+    const born = performance.now(), end = !!a.done, head = T(end ? 'credits.head' : 'menu.about');
+    return h('section.dialog.credits', { role: 'dialog', 'aria-label': head }, h('h1', head), h('div.donuts', { 'aria-hidden': 'true' }, CREDITS.map(() => icon('donut'))), !end && h('p', T('about.game')),
+      h('dl', CREDITS.map(([k, who], i) => h('div', { vars: { d: 0.25 + i * (end ? 0.7 : 0.15) + 's' } }, h('dt', T('credits.' + k)), h('dd', who)))), end ? h('p.lead', T('credits.thanks')) : h('p.note', T('about.with') + (app.config.version ? ' · v' + app.config.version.replace(/^v/, '') : '')),
+      // the key that skips the film must not close the credits as well
+      end ? btn(T('continue'), () => { if (performance.now() - born > 600) a.done(); }, 'big first') : btn(T('back'), () => app.title(), 'back big first'));
+  },
 
   confirm(app, a) { return h('section.dialog', { role: 'alertdialog', 'aria-label': a.text }, h('p.lead', a.text), btn(T('yes'), a.yes, 'danger'), btn(T('no'), a.no, 'big first')); },
 

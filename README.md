@@ -28,6 +28,8 @@ computers, phones and TVs on your network reach it, add `-listen 0.0.0.0`.
   extra dragons in between, and the megaboss Lava um Supreme on level 40.
 - **Seven kinds of levels**: eat donuts, pizza, burgers, fries, fried chicken, lava cookies and
   pasta; fight monsters; smash things; build robots; rescue Mini Bobs; race; beat a boss.
+- **Five heroes to choose from**: Meg and Bob together, Meg, Bob, Mini Bob, and the Blue
+  Pufferfish, who puffs up, spins with its spikes out and floats down from jumps.
 - **Twelve bosses**: The Stone Boss, Donut Cloud, Mr Pepperoni, Glacé the Frosting Dragon,
   Parmesan Pastarotta, Kapten Karamellstorm, Infinity Pepperoni Dragon, Infinity Galaxy
   Shark, Omega Drill Dragon Bob, SprinkleZilla Supreme, Salmiak the Liquorice Dragon and
@@ -70,6 +72,7 @@ computers, phones and TVs on your network reach it, add `-listen 0.0.0.0`.
 | ![Opening film](docs/images/film.jpg) Opening film | ![Character gallery](docs/images/gallery.jpg) Character gallery |
 | ![Level map](docs/images/map.jpg) Level map | ![Settings](docs/images/settings.jpg) Settings |
 | ![Help](docs/images/help.jpg) Built-in help | ![Swedish](docs/images/title-sv.jpg) In Swedish |
+| ![Blue Pufferfish](docs/images/pufferfish.jpg) The Blue Pufferfish, puffed up | |
 
 <img src="docs/images/phone.jpg" alt="On a phone" width="280">
 
@@ -84,6 +87,14 @@ computers, phones and TVs on your network reach it, add `-listen 0.0.0.0`.
 
 `make test` needs Go and Node 20 or newer. It checks the server and lets a bot win all forty
 levels. `make test-e2e` also needs Playwright with Chromium and plays the real client.
+
+## Credits
+
+- Game idea: Bo Thorell
+- Game design: Farfar Robert
+- Game implementation: Claude
+
+The game shows them after the last film and under *About* on the main menu.
 
 ## Licences
 

@@ -3,10 +3,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../web/js/sim/game.js';
 import { botInput } from '../web/js/sim/ai.js';
-import { LEVELS, newStats, levelUp, DIFFS, DIFF_IDS } from '../web/js/sim/data.js';
+import { LEVELS, newStats, levelUp, DIFFS, DIFF_IDS, CHARS, timeLimit } from '../web/js/sim/data.js';
 
-export function play(level, diff, stats, seed, max = 420) {
-  const g = new Game({ level, diff, seed, players: [{ char: 'duo', stats }] });
+export function play(level, diff, stats, seed, max = 420, char = 'duo') {
+  const g = new Game({ level, diff, seed, players: [{ char, stats }] });
   while (g.state !== 'win' && g.state !== 'lose' && g.time < max) { g.step([botInput(g, g.players[0])]); g.events.length = 0; for (const p of g.players) assert.ok(Number.isFinite(p.x + p.y + p.z), `level ${level}: position is a number`); }
   return g;
 }
@@ -18,6 +18,18 @@ test('there are 40 levels, a boss every fifth, the megaboss last', () => {
   assert.equal(LEVELS.length, 40);
   for (let i = 5; i <= 40; i += 5) assert.equal(LEVELS[i - 1].goal, 'boss', `level ${i}`);
   assert.equal(LEVELS[39].boss, 'lavaum');
+});
+test('normal gives at least four minutes, each easier difficulty at least one more', () => {
+  for (const l of LEVELS.filter((l) => l.time)) { const [s, e, n, h] = ['supereasy', 'easy', 'normal', 'hard'].map((d) => timeLimit(l, d)); assert.ok(n >= 240, `normal: ${n}`); assert.ok(e >= n + 60, `easy: ${e}`); assert.ok(s >= e + 60, `super easy: ${s}`); assert.ok(h < n, `hard: ${h}`); }
+  for (const l of LEVELS.filter((l) => l.goal === 'boss' || l.goal === 'race')) assert.equal(timeLimit(l, 'normal'), 0);
+  const g = new Game({ level: 1, diff: 'easy', players: [{ char: 'duo' }] }); assert.equal(g.left, timeLimit(LEVELS[0], 'easy'));
+});
+test('every hero can win each kind of level', () => {
+  for (const char of Object.keys(CHARS)) for (const n of [1, 2, 3, 5, 7, 8, 12]) assert.ok([1, 2, 3, 4].some((s) => play(n, 'normal', statsAt(n), 900 + n * 7 + s, 420, char).state === 'win'), `${char}: level ${n}`);
+});
+test('the pufferfish pricks those who bite and floats down', () => {
+  const g = new Game({ level: 2, diff: 'normal', seed: 5, players: [{ char: 'puffer' }] }), p = g.players[0]; g.state = 'play'; g.monsters.length = 0; g.spawnMonster(); const m = g.monsters[0], hp = m.hp; m.x = p.x + 1; m.z = p.z; p.inv = 0; g.hurtPlayer(p, 5, m); assert.ok(m.hp < hp);
+  const fall = (jump) => { p.y = 60; p.vy = 0; p.ground = false; for (let i = 0; i < 60; i++) g.stepPlayer(p, { mx: 0, mz: 0, jump }, 1 / 60); return 60 - p.y; }; assert.ok(fall(true) < fall(false) / 2);
 });
 for (const diff of process.env.ALL_DIFFS ? DIFF_IDS : (process.env.DIFFS || 'normal').split(',')) for (let n = 1; n <= 40; n++) {
   test(`${diff}: level ${n} (${LEVELS[n - 1].goal}) can be won`, () => {

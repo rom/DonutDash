@@ -2,7 +2,8 @@
 // robots and bosses. Names shown to the player live in web/i18n/*.json.
 
 export const DIFFS = {
-  // hp/dmg/spd: monsters and bosses. time/target: level goals. lives per level.
+  // hp/dmg/spd: monsters and bosses. target: level goals. lives per level.
+// time: a quick run, for the third star and the time bonus; see timeLimit().
   supereasy: { hp: 0.45, dmg: 0.3, spd: 0.75, time: 1.8, target: 0.6, lives: 9, place: 4, race: 0.84, score: 0.5 },
   easy: { hp: 0.7, dmg: 0.6, spd: 0.88, time: 1.4, target: 0.8, lives: 5, place: 3, race: 0.91, score: 0.75 },
   normal: { hp: 1, dmg: 1, spd: 1, time: 1.12, target: 1, lives: 3, place: 3, race: 0.97, score: 1 },
@@ -118,11 +119,20 @@ export const BOSS_IDS = Object.keys(BOSSES);
 
 export const RACERS = ['snail', 'broccoli', 'meatball', 'mini', 'toaster'];
 
+// Seconds a level may take: at least four minutes on normal, and at least one
+// more for each easier difficulty. Races and bosses have no limit.
+export function timeLimit(level, diff) {
+  if (!level.time) return 0; const normal = Math.max(240, level.time + 130);
+  return Math.round(diff === 'normal' ? normal : diff === 'easy' ? normal * 1.25 : diff === 'supereasy' ? normal * 1.5 : level.time * DIFFS[diff].time);
+}
+
 export const CHARS = {
   duo: { speed: 9.6, hp: 110, jump: 11.5, tools: true, bite: true, r: 1.15 },
   meg: { speed: 10.4, hp: 120, jump: 11, tools: false, bite: true, r: 1.1 },
   bob: { speed: 9, hp: 100, jump: 12, tools: true, bite: false, r: 0.75 },
   mini: { speed: 9.8, hp: 80, jump: 13, tools: true, bite: false, r: 0.55 },
+  // spikes: damage to a monster that touches it. float: hold jump to sink slowly
+  puffer: { speed: 9.4, hp: 105, jump: 12, tools: false, bite: true, r: 0.95, spikes: 16, float: 3.2, attack: { dmg: 19, time: 0.42, reach: 2.8, arc: Math.PI, vs: { rock: 1.5, crate: 2, mound: 2, log: 2 } } },
 };
 
 export function newStats() { return { level: 0, xp: 0, strength: 10, stamina: 100, hp: 0 }; }

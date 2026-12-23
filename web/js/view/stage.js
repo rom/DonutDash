@@ -7,13 +7,13 @@ import { UnrealBloomPass } from '../../vendor/three/addons/UnrealBloomPass.js';
 import { OutputPass } from '../../vendor/three/addons/OutputPass.js';
 import { buildWorld } from './terrain.js';
 import { forest, cover, foodGeo, foodMat, SHOTS, BREAK, partGeo, heartGeo, workshop, bake } from './props.js';
-import { makeMeg, makeBob, gfx } from './heroes.js';
+import { makeMeg, makeBob, makePuffer, gfx } from './heroes.js';
 import { make as makeSmall } from './monsters.js';
 import { make as makeBoss, donut } from './bosses.js';
 import { FX, FOODC, SKINC } from './fx.js';
 import { U, skin } from './materials.js';
 import { rng, clamp, lerp, angDiff, TAU } from '../sim/util.js';
-import { FOODS } from '../sim/data.js';
+import { CHARS, FOODS } from '../sim/data.js';
 
 export const QUALITY = {
   low: { pr: 0.8, shadow: 0, bloom: false, cover: 0.2, fur: false, fx: 0.4 },
@@ -48,7 +48,7 @@ export class Stage {
     for (const m of game.monsters) { this.monsterView(m); } for (const p of game.props) this.propView(p); for (const m of game.minis) this.miniView(m); await nap(); this.sync(game, 0.016); this.renderer.compile?.(this.scene, this.cams[0]); progress(1);
   }
 
-  hero(char) { const g = new THREE.Group(), v = { group: g, char }; if (char === 'duo' || char === 'meg') { v.meg = makeMeg(); g.add(v.meg.group); if (char === 'duo') { v.bob = makeBob(); v.bob.group.position.set(0, 0.62, -0.05); v.bob.group.scale.setScalar(0.95); v.meg.seat.add(v.bob.group); } else v.meg.saddle.visible = false; g.k = 1; } else { v.bob = makeBob(char === 'mini'); g.add(v.bob.group); g.k = char === 'mini' ? 1 : 1.35; } g.scale.setScalar(g.k); v.st = { phase: 0 }; return v; }
+  hero(char) { const g = new THREE.Group(), v = { group: g, char }; if (char === 'duo' || char === 'meg') { v.meg = makeMeg(); g.add(v.meg.group); if (char === 'duo') { v.bob = makeBob(); v.bob.group.position.set(0, 0.62, -0.05); v.bob.group.scale.setScalar(0.95); v.meg.seat.add(v.bob.group); } else v.meg.saddle.visible = false; g.k = 1; } else if (char === 'puffer') { v.puff = makePuffer(); g.add(v.puff.group); g.k = 1.15; } else { v.bob = makeBob(char === 'mini'); g.add(v.bob.group); g.k = char === 'mini' ? 1 : 1.35; } g.scale.setScalar(g.k); v.st = { phase: 0 }; return v; }
   playerView(p) { let v; if (p.model) { v = { group: new THREE.Group(), rig: makeSmall(p.model), st: { phase: 0 } }; v.group.add(v.rig.group); } else v = this.hero(p.char); this.scene.add(v.group); this.views.set(p, v); return v; }
   monsterView(m) { const v = { rig: makeSmall(m.type), st: { phase: Math.random() * 6 } }; v.group = v.rig.group; this.scene.add(v.group); this.views.set(m, v); return v; }
   bossView(b) { const v = { rig: makeBoss(b.id), st: { phase: 0 } }; v.group = v.rig.group; this.scene.add(v.group); this.views.set(b, v); return v; }
@@ -56,12 +56,12 @@ export class Stage {
   robotView(r) { const v = { rig: makeSmall(r.type), st: {} }; v.group = v.rig.group; this.scene.add(v.group); this.views.set(r, v); return v; }
   propView(p) { const c = (this.breakCache = this.breakCache || {}), parts = c[p.kind] || (c[p.kind] = BREAK[p.kind]()), g = new THREE.Group(); for (const q of parts) { const m = new THREE.Mesh(q.g, q.m); m.castShadow = m.receiveShadow = true; g.add(m); } g.position.set(p.x, p.y, p.z); g.rotation.y = p.a; this.scene.add(g); const v = { group: g, st: {} }; this.views.set(p, v); return v; }
 
-  poseHero(v, s, t) { const ride = !!v.meg; if (v.meg) v.meg.animate(s, t); if (v.bob) v.bob.animate({ ...s, ride, chomp: ride ? 0 : s.chomp }, t); }
+  poseHero(v, s, t) { const ride = !!v.meg; if (v.meg) v.meg.animate(s, t); if (v.puff) v.puff.animate(s, t); if (v.bob) v.bob.animate({ ...s, ride, chomp: ride ? 0 : s.chomp }, t); }
 
   sync(game, dt) {
     this.time += dt; U.time.value = this.time; const t = this.time, w = game.world, keep = new Set();
     for (const p of game.players) {
-      const v = this.views.get(p) || this.playerView(p), s = v.st; keep.add(p); s.speed = p.speed || 0; s.phase += s.speed * dt * (p.model ? 1.6 : 1.25); s.ground = p.ground; s.vy = p.vy; s.dash = p.dashT > 0 || p.boost > 0.3; s.laugh = p.laughT > 0; s.chomp = p.chompT; s.hurt = p.hurtT > 0; s.dizzy = p.stun > 0; s.ko = !!p.dead; s.swing = p.swing > 0 ? p.swing / (p.swingLen || 0.4) : 0; s.build = p.build > 0; if (s.build) s.swing = 1 - ((t * 3.2) % 1); s.dance = game.state === 'win' && !game.net;
+      const v = this.views.get(p) || this.playerView(p), s = v.st; keep.add(p); s.speed = p.speed || 0; s.phase += s.speed * dt * (p.model ? 1.6 : 1.25); s.ground = p.ground; s.vy = p.vy; s.dash = p.dashT > 0 || p.boost > 0.3; s.laugh = p.laughT > 0; s.chomp = p.chompT; s.hurt = p.hurtT > 0; s.dizzy = p.stun > 0; s.glide = p.glide; s.ko = !!p.dead; s.swing = p.swing > 0 ? p.swing / (p.swingLen || 0.4) : 0; s.build = p.build > 0; if (s.build) s.swing = 1 - ((t * 3.2) % 1); s.dance = game.state === 'win' && !game.net;
       const da = angDiff(s.la ?? p.a, p.a); s.la = p.a; s.lean = lerp(s.lean || 0, clamp((da / Math.max(dt, 0.004)) * 0.22, -1, 1), Math.min(1, dt * 8)); const g = v.group; g.position.set(p.x, p.y, p.z); g.rotation.set(0, p.a + (p.spin || 0), 0); if (game.world.track && p.ground && !p.dead) { const f = 1.2, hy = w.height(p.x + Math.sin(p.a) * f, p.z + Math.cos(p.a) * f) - w.height(p.x - Math.sin(p.a) * f, p.z - Math.cos(p.a) * f); g.rotation.x = -Math.atan2(hy, f * 2); g.rotation.order = 'YXZ'; }
       if (p.dead) { g.rotation.z = Math.min(1.4, (2 - p.dead) * 4); g.position.y += 0.4; } g.visible = !(p.inv > 0 && !p.dashT && !p.laughT && !p.dead && game.state === 'play' && p.hurtT <= 0 && Math.sin(t * 34) > 0.35 && game.time > 1.5);
       if (v.rig) v.rig.animate({ ...s, st: p.boost > 0.3 ? 'attack' : 'idle' }, t); else { if (v.bob) v.bob.setTool(s.build ? 'hammer' : p.tools?.length ? p.tools[p.tool] : null); this.poseHero(v, s, t); }
@@ -118,7 +118,7 @@ export class Stage {
     const s = cam.s, w = game.world, race = !!w.track, boss = game.boss && !game.boss.dead ? game.boss : null; if (!s.init) { s.yaw = p.a; s.pitch = race ? 0.3 : 0.4; s.init = true; s.snap = true; }
     if (look && (look.x || look.y)) { s.yaw -= look.x; s.pitch = clamp(s.pitch + look.y, 0.08, 1.15); s.idle = 0; } else s.idle += dt;
     if (race) { s.yaw += angDiff(s.yaw, p.a) * Math.min(1, dt * 5.5); s.pitch = lerp(s.pitch, 0.3, dt * 2); } else if (boss && s.idle > 0.8) { const d = Math.hypot(boss.x - p.x, boss.z - p.z); if (d > 3) s.yaw += angDiff(s.yaw, Math.atan2(boss.x - p.x, boss.z - p.z)) * Math.min(1, dt * 2.6); s.pitch = lerp(s.pitch, 0.36, dt); } else if (s.idle > 1.2 && p.speed > 2) { const d = angDiff(s.yaw, p.a); if (Math.abs(d) < 2.5) s.yaw += d * Math.min(1, dt * 1.15); }
-    const near = p.char === 'bob' || p.char === 'mini'; const D = (race ? 9 : boss ? 13 : near ? 8.5 : 11) * (cam.aspect < 0.8 ? 1.4 : 1); const ty = p.y + (near ? 1.5 : 2.2); let cx = p.x - Math.sin(s.yaw) * Math.cos(s.pitch) * D, cz = p.z - Math.cos(s.yaw) * Math.cos(s.pitch) * D, cy = ty + Math.sin(s.pitch) * D; cy = Math.max(cy, w.height(cx, cz) + 1.2, w.torus ? -99 : 1.4);
+    const near = p.char === 'bob' || p.char === 'mini' || p.char === 'puffer'; const D = (race ? 9 : boss ? 13 : near ? 8.5 : 11) * (cam.aspect < 0.8 ? 1.4 : 1); const ty = p.y + (near ? 1.5 : 2.2); let cx = p.x - Math.sin(s.yaw) * Math.cos(s.pitch) * D, cz = p.z - Math.cos(s.yaw) * Math.cos(s.pitch) * D, cy = ty + Math.sin(s.pitch) * D; cy = Math.max(cy, w.height(cx, cz) + 1.2, w.torus ? -99 : 1.4);
     const k = s.snap ? 1 : Math.min(1, dt * (race ? 14 : 9)); s.snap = false; s.x = lerp(s.x, cx, k); s.y = lerp(s.y, cy, Math.min(1, k * 0.8)); s.z = lerp(s.z, cz, k); s.lx = lerp(s.lx, p.x + Math.sin(s.yaw) * 2, Math.min(1, k * 1.5)); s.ly = lerp(s.ly, ty, k); s.lz = lerp(s.lz, p.z + Math.cos(s.yaw) * 2, Math.min(1, k * 1.5));
     const sh = this.shakeOn ? this.fx.shake * 0.5 : 0, t = this.time * 38; cam.position.set(s.x + Math.sin(t) * sh, s.y + Math.sin(t * 1.3) * sh, s.z + Math.cos(t * 0.9) * sh); cam.lookAt(s.lx, s.ly, s.lz); cam.hero = [p.x, ty, p.z]; const fv = 58 + (p.dashT > 0 || p.boost > 0.2 ? 12 : 0) + (race ? 6 : 0); s.fov = lerp(s.fov, fv, Math.min(1, dt * 6)); cam.fov = cam.aspect < 0.8 ? s.fov * 1.12 : s.fov;
   }
@@ -133,7 +133,7 @@ export class Stage {
     }
   }
   project(p, cam = this.cams[0]) { V3.set(p.x, p.y, p.z).project(cam); return V3.z > 1 ? null : { x: (V3.x * 0.5 + 0.5) * this.w, y: (-V3.y * 0.5 + 0.5) * this.h }; }
-  addActor(kind, x, z, a) { const v = ['duo', 'meg', 'bob', 'mini'].includes(kind) ? this.hero(kind) : { rig: makeSmall.length && !this.isBoss(kind) ? makeSmall(kind) : makeBoss(kind), st: { phase: 0 } }; v.group = v.group || v.rig.group; v.keep = true; v.st = { speed: 0, vy: 0, lean: 0, swing: 0, chomp: 0, hit: 0, animT: 0, act: 0, bornT: 9, st: 'idle', ground: true, ...v.st }; v.x = x; v.z = z; v.a = a || 0; v.yo = 0; this.scene.add(v.group); this.actors.push(v); return v; }
+  addActor(kind, x, z, a) { const v = kind in CHARS ? this.hero(kind) : { rig: makeSmall.length && !this.isBoss(kind) ? makeSmall(kind) : makeBoss(kind), st: { phase: 0 } }; v.group = v.group || v.rig.group; v.keep = true; v.st = { speed: 0, vy: 0, lean: 0, swing: 0, chomp: 0, hit: 0, animT: 0, act: 0, bornT: 9, st: 'idle', ground: true, ...v.st }; v.x = x; v.z = z; v.a = a || 0; v.yo = 0; this.scene.add(v.group); this.actors.push(v); return v; }
   isBoss(k) { return ['stoneboss', 'donutcloud', 'pepperoni', 'frostdragon', 'pastarotta', 'karamell', 'pepdragon', 'galaxyshark', 'drilldragon', 'sprinklezilla', 'lakrits', 'lavaum'].includes(k); }
   moveActors(dt) { const t = this.time; for (const v of this.actors) { const s = v.st; s.ground = s.ground ?? true; s.phase += (s.speed || 0) * dt * 1.25; s.animT = (s.animT || 0) + dt; v.x += Math.sin(v.a) * (s.speed || 0) * dt; v.z += Math.cos(v.a) * (s.speed || 0) * dt; v.group.position.set(v.x, this.game.world.height(v.x, v.z) + v.yo, v.z); v.group.rotation.y = v.a; if (v.rig) v.rig.animate(s, t); else this.poseHero(v, s, t); } }
   dropActors() { for (const v of this.actors) { this.scene.remove(v.group); v.rig?.dispose?.(); } this.actors = []; }

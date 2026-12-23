@@ -2,7 +2,7 @@
 // fixed 60 Hz and in Node for the tests. Things that happened during a step
 // are appended to `events`, which the view turns into sound and effects.
 import { rng, clamp, lerp, angDiff, turnTo, dist2, TAU } from './util.js';
-import { DIFFS, LEVELS, WORLDS, MONSTERS, TOOLS, TOOL_IDS, FOODS, FOOD_PTS, BREAKABLES, ROBOTS, ROBOT_COST, CHARS, RACERS, BOSSES } from './data.js';
+import { DIFFS, LEVELS, WORLDS, MONSTERS, TOOLS, TOOL_IDS, FOODS, FOOD_PTS, BREAKABLES, ROBOTS, ROBOT_COST, CHARS, RACERS, BOSSES, timeLimit } from './data.js';
 import { makeWorld } from './world.js';
 import { spawnBoss, stepBoss } from './bosses.js';
 
@@ -31,7 +31,7 @@ export class Game {
     const g = this.goal = this.level.goal;
     const coop = opts.players.length > 1 && !opts.versus ? 1.25 : 1;
     this.target = g === 'feast' || g === 'fight' || g === 'smash' ? Math.max(1, Math.round(this.level.target * this.diff.target * coop)) : this.level.target || 0;
-    this.limit = this.level.time ? Math.round(this.level.time * this.diff.time) : 0;
+    this.limit = timeLimit(this.level, this.diffId); this.quick = Math.round((this.level.time || 0) * this.diff.time);
     this.left = this.limit;
     opts.players.forEach((p, i) => this.addPlayer(p, i, opts.players.length));
     this.populate();
@@ -165,6 +165,7 @@ export class Game {
     if (e.jump && !p.stun) {
       if (p.ground) { p.vy = p.c.jump; p.ground = false; p.jumps = 1; this.emit('jump', { p }); } else if (p.jumps < 2) { p.vy = p.c.jump * 0.85; p.jumps = 2; this.emit('jump', { p, dbl: true }); }
     }
+    p.glide = !!p.c.float && !!inp.jump && !p.ground && p.vy < 0;
     this.toolInput(p, inp, e, dt);
     if (e.laugh && p.laugh >= 100 && !p.stun) this.doLaugh(p);
     this.move(p, dt);
@@ -184,7 +185,7 @@ export class Game {
     if (!w.track) for (const q of this.players) if (q !== p && !q.dead && !p.dead && Math.abs(q.y - p.y) < 2) { const d = dist2(p, q) || 0.01, m = (p.r + q.r) * 0.95 - d; if (m > 0) { p.x += ((p.x - q.x) / d || 1) * m * 0.5; p.z += ((p.z - q.z) / d) * m * 0.5; } }
     this.collide(p); w.clamp(p, p.r);
     const g = w.height(p.x, p.z);
-    p.vy -= G * dt; p.y += p.vy * dt;
+    p.vy -= G * dt; if (p.glide) p.vy = Math.max(p.vy, -p.c.float); p.y += p.vy * dt;
     if (p.y <= g || (p.ground && p.y - g < 0.5 && p.vy <= 0)) { if (!p.ground && p.vy < -6) this.emit('land', { p, v: p.vy }); p.y = g; p.vy = 0; p.ground = true; p.jumps = 0; } else p.ground = false;
   }
 
@@ -202,7 +203,7 @@ export class Game {
       const t = this.toolOf(p); p.swingLen = p.swing = t.time; p.struck = false; p.swingN = (p.swingN || 0) + 1; this.emit('swing', { p, tool: p.tools[p.tool] || 'bite' });
     }
   }
-  toolOf(p) { return p.tools.length ? TOOLS[p.tools[p.tool]] : { dmg: 20, time: 0.36, reach: 3.1, arc: 1.2, vs: { rock: 1.5, crate: 2, mound: 2, log: 2 } }; }
+  toolOf(p) { return p.tools.length ? TOOLS[p.tools[p.tool]] : p.c.attack || { dmg: 20, time: 0.36, reach: 3.1, arc: 1.2, vs: { rock: 1.5, crate: 2, mound: 2, log: 2 } }; }
 
   inArc(p, o, reach, arc) { const d = dist2(p, o); if (d > reach + (o.r || 0)) return false; return d < 1.4 || Math.abs(angDiff(p.a, Math.atan2(o.x - p.x, o.z - p.z))) < arc; }
 
@@ -238,6 +239,7 @@ export class Game {
     p.hp -= dmg * this.diff.dmg; p.inv = 1.1; p.hurtT = 0.4; this.combo = 0;
     if (from) { const d = dist2(p, from) || 1; p.vx = ((p.x - from.x) / d) * kb; p.vz = ((p.z - from.z) / d) * kb; p.vy = 5; p.ground = false; }
     this.emit('hurt', { p, dmg });
+    if (p.c.spikes && this.monsters.includes(from)) this.hurtMonster(from, p.c.spikes * p.power, p, 12);
     if (p.hp <= 0) {
       p.hp = 0; p.dead = 2; this.lives--; this.emit('ko', { p });
       if (this.lives <= 0) this.lose('ko');
@@ -479,8 +481,8 @@ export class Game {
   }
   win() {
     this.state = 'win'; this.overT = 0; const hp = this.players[0].hp / this.players[0].hpMax; let stars = 1;
-    if (this.goal === 'race') stars = [3, 2, 1][Math.min(...this.players.filter((p) => !p.npc).map((p) => p.place)) - 1] || 1; else { if (this.lives === this.diff.lives) stars++; if (this.limit ? this.left > this.limit * 0.3 : hp > 0.45) stars++; }
-    const bonus = Math.round(((this.limit ? this.left * 25 : 1500) + this.lives * 200 + stars * 500) * this.diff.score); this.score += bonus;
+    if (this.goal === 'race') stars = [3, 2, 1][Math.min(...this.players.filter((p) => !p.npc).map((p) => p.place)) - 1] || 1; else { if (this.lives === this.diff.lives) stars++; if (this.limit ? this.time < this.quick * 0.7 : hp > 0.45) stars++; }
+    const bonus = Math.round(((this.limit ? (this.left / this.limit) * this.quick * 25 : 1500) + this.lives * 200 + stars * 500) * this.diff.score); this.score += bonus;
     this.result = { won: true, stars, bonus, score: this.score, time: this.time, eaten: this.eaten, kills: this.kills }; this.emit('win', this.result);
   }
   lose(why) { this.state = 'lose'; this.overT = 0; this.result = { won: false, why, score: this.score, time: this.time, eaten: this.eaten, kills: this.kills }; this.emit('lose', this.result); }

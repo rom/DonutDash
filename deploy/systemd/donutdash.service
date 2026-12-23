@@ -1,0 +1,94 @@
+# systemd unit for Donut Dash. Install: scripts/install.sh (docs/INSTALL.md).
+# Exposure score:  systemd-analyze security donutdash.service
+[Unit]
+Description=Donut Dash game server
+Documentation=file:///usr/local/share/doc/donutdash/USAGE.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStartPre=/usr/local/bin/donutdash -config /etc/donutdash/config.json -check-config
+ExecStart=/usr/local/bin/donutdash -config /etc/donutdash/config.json
+# "+": kill needs libraries, which the service itself may not map
+ExecReload=+/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=3s
+TimeoutStopSec=15s
+
+# --- identity ---------------------------------------------------------------
+User=donutdash
+Group=donutdash
+StateDirectory=donutdash
+StateDirectoryMode=0700
+ConfigurationDirectory=donutdash
+ConfigurationDirectoryMode=0750
+UMask=0077
+
+# --- capabilities -----------------------------------------------------------
+# None. To listen on 80/443, use the drop-in low-ports.conf (docs/INSTALL.md).
+CapabilityBoundingSet=
+AmbientCapabilities=
+NoNewPrivileges=yes
+SecureBits=noroot-locked
+
+# --- file system ------------------------------------------------------------
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+DevicePolicy=closed
+ProtectProc=invisible
+ProcSubset=pid
+ReadWritePaths=/var/lib/donutdash
+ReadOnlyPaths=-/etc/donutdash
+InaccessiblePaths=-/root -/boot -/media -/mnt -/srv -/opt
+TemporaryFileSystem=/var/cache /var/log /var/spool
+# Nothing but the server itself may be executed.
+NoExecPaths=/
+ExecPaths=/usr/local/bin/donutdash
+
+# --- kernel -----------------------------------------------------------------
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RemoveIPC=yes
+KeyringMode=private
+PrivateUsers=yes
+PrivateIPC=yes
+
+# --- namespaces / network ---------------------------------------------------
+RestrictNamespaces=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+# Only these ports may be bound. Change them together with the configuration.
+SocketBindDeny=any
+SocketBindAllow=tcp:80
+SocketBindAllow=tcp:443
+SocketBindAllow=tcp:8080
+SocketBindAllow=tcp:8443
+
+# --- system calls -----------------------------------------------------------
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @mount @debug @cpu-emulation @obsolete @raw-io @reboot @swap @module @clock
+# what the built-in sandbox needs to confine the process further
+SystemCallFilter=setrlimit prlimit64 capset prctl seccomp landlock_create_ruleset landlock_add_rule landlock_restrict_self
+SystemCallErrorNumber=EPERM
+
+# --- resources --------------------------------------------------------------
+LimitNOFILE=8192
+LimitCORE=0
+TasksMax=128
+MemoryMax=512M
+MemoryHigh=384M
+CPUQuota=200%
+
+[Install]
+WantedBy=multi-user.target

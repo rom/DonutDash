@@ -1,0 +1,58 @@
+# SELinux policy module for Donut Dash.
+# Build and install: deploy/selinux/build.sh  (needs selinux-policy-devel)
+#
+# donutdash_t may listen on its own port and the http ports, read its
+# configuration and certificate, and write its data directory. It has no rule
+# to execute anything or to connect outwards.
+policy_module(donutdash, 1.0.0)
+
+type donutdash_t;
+type donutdash_exec_t;
+init_daemon_domain(donutdash_t, donutdash_exec_t)
+
+type donutdash_etc_t;
+files_config_file(donutdash_etc_t)
+
+type donutdash_cert_t;
+files_type(donutdash_cert_t)
+
+type donutdash_var_lib_t;
+files_type(donutdash_var_lib_t)
+
+type donutdash_unit_file_t;
+# the interface is named differently on Fedora/RHEL and in the reference policy
+ifdef(`systemd_unit_file',`systemd_unit_file(donutdash_unit_file_t)',`init_unit_file(donutdash_unit_file_t)')
+
+type donutdash_port_t;
+corenet_port(donutdash_port_t)
+
+allow donutdash_t self:process { signal_perms setrlimit setcap getcap getsched };
+allow donutdash_t self:capability { net_bind_service setpcap setuid setgid chown };
+dontaudit donutdash_t self:capability { dac_override dac_read_search sys_admin };
+allow donutdash_t self:fifo_file rw_fifo_file_perms;
+
+allow donutdash_t self:tcp_socket create_stream_socket_perms;
+allow donutdash_t self:unix_dgram_socket create_socket_perms;
+corenet_tcp_bind_generic_node(donutdash_t)
+allow donutdash_t donutdash_port_t:tcp_socket name_bind;
+corenet_tcp_bind_http_port(donutdash_t)
+corenet_tcp_bind_http_cache_port(donutdash_t)
+
+list_dirs_pattern(donutdash_t, donutdash_etc_t, donutdash_etc_t)
+read_files_pattern(donutdash_t, donutdash_etc_t, donutdash_etc_t)
+list_dirs_pattern(donutdash_t, donutdash_cert_t, donutdash_cert_t)
+read_files_pattern(donutdash_t, donutdash_cert_t, donutdash_cert_t)
+read_lnk_files_pattern(donutdash_t, donutdash_cert_t, donutdash_cert_t)
+manage_files_pattern(donutdash_t, donutdash_var_lib_t, donutdash_var_lib_t)
+manage_dirs_pattern(donutdash_t, donutdash_var_lib_t, donutdash_var_lib_t)
+files_var_lib_filetrans(donutdash_t, donutdash_var_lib_t, dir)
+
+kernel_read_system_state(donutdash_t)
+kernel_read_kernel_sysctls(donutdash_t)
+dev_read_urand(donutdash_t)
+dev_rw_null(donutdash_t)
+files_read_etc_files(donutdash_t)
+miscfiles_read_localization(donutdash_t)
+logging_send_syslog_msg(donutdash_t)
+fs_getattr_all_fs(donutdash_t)
+ifdef(`auth_read_passwd',`auth_read_passwd(donutdash_t)')

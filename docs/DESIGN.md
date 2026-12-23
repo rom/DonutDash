@@ -100,7 +100,7 @@ end. All browsers build the same world from the seed. Messages are JSON with a t
 |---|---|
 | `make test-go` | configuration, scores, limits, rooms, sandbox in a child process |
 | `make test-js` | the bot wins each level on normal; music; translations |
-| `ALL_DIFFS=1 make test-js` | the same on all six difficulties (slow) |
+| `ALL_DIFFS=1 make test-js` | the same on all six difficulties |
 | `make test-e2e` | the real client: play, bosses, races, online, menus, phone, tablet, 4K |
 
 `tools/screenshots.cjs` takes the pictures in the README.

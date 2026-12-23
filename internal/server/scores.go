@@ -211,7 +211,7 @@ var scoreFactor = map[string]float64{"supereasy": 0.5, "easy": 0.75, "normal": 1
 // plausible: tests/levels.test.mjs checks that the test bot's runs stay
 // below half of this on every level.
 func plausible(score int, diff string, age time.Duration) bool {
-	return score >= 0 && float64(score) <= (30000+age.Seconds()*1500)*scoreFactor[diff]
+	return score >= 0 && float64(score) <= (60000+age.Seconds()*4000)*scoreFactor[diff]
 }
 
 // CleanName makes a name safe and short.

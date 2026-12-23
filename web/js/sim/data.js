@@ -8,7 +8,7 @@ export const DIFFS = {
   normal: { hp: 1, dmg: 1, spd: 1, time: 1.12, target: 1, lives: 3, place: 3, race: 0.97, score: 1 },
   hard: { hp: 1.3, dmg: 1.4, spd: 1.1, time: 1, target: 1.15, lives: 3, place: 2, race: 1.0, score: 1.5 },
   superhard: { hp: 1.6, dmg: 1.8, spd: 1.18, time: 0.9, target: 1.25, lives: 2, place: 1, race: 1.05, score: 2 },
-  insane: { hp: 2, dmg: 2.5, spd: 1.3, time: 0.8, target: 1.4, lives: 1, place: 1, race: 1.1, score: 3 },
+  insane: { hp: 1.85, dmg: 2.2, spd: 1.3, time: 0.8, target: 1.4, lives: 1, place: 1, race: 1.1, score: 3 },
 };
 export const DIFF_IDS = Object.keys(DIFFS);
 

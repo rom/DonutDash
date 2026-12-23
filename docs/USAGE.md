@@ -41,7 +41,7 @@ the settings.
 | Normal | 3 | ×1 | ×1 | ×1 |
 | Hard | 3 | ×1.3 | ×1.4 | ×1.5 |
 | Super hard | 2 | ×1.6 | ×1.8 | ×2 |
-| Insane | 1 | ×2 | ×2.5 | ×3 |
+| Insane | 1 | ×1.85 | ×2.2 | ×3 |
 
 ## Online
 

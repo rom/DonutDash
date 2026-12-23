@@ -19,10 +19,11 @@ export class Game {
     this.diff = DIFFS[this.diffId];
     this.seed = opts.seed || 1000 + this.levelNo * 77;
     this.net = opts.net || null; // online: no monsters, food is confirmed by the server
+    this.scenery = !!opts.scenery; // backdrop for menus and films: food, nothing else
     this.rnd = rng(this.seed ^ 0x5bd1e995);
     this.world = makeWorld(this.level, this.seed);
     this.time = 0; this.state = 'play'; this.score = 0; this.eaten = 0; this.kills = 0; this.count = 0; this.combo = 0; this.comboT = 0;
-    this.lives = this.diff.lives;
+    this.lives = opts.lives || this.diff.lives;
     this.events = []; this.players = []; this.monsters = []; this.foods = []; this.props = []; this.parts = [];
     this.robots = []; this.shots = []; this.hazards = []; this.minis = []; this.hearts = []; this.boss = null; this.pad = null;
     this.nid = 1; this.unlocked = opts.unlocked || this.levelNo; this.result = null; this.places = 0;
@@ -58,7 +59,7 @@ export class Game {
   }
 
   populate() {
-    const { rnd, world: w, level: L } = this, monstersAllowed = !this.net;
+    const { rnd, world: w, level: L } = this;
     if (this.goal === 'race') {
       this.laps = L.laps;
       if (!this.net) for (let i = 0; i < 5; i++) this.addPlayer({ char: 'meg', npc: true, ctl: 'npc', model: RACERS[i], name: RACERS[i], skill: this.diff.race * (0.93 + 0.022 * i) }, this.players.length);
@@ -70,9 +71,11 @@ export class Game {
       this.pads = []; this.goos = [];
       for (let i = 40; i < T.M - 20; i += 62) { const s = T.at(i + rnd.int(-8, 8)), o = rnd.range(-3, 3); this.pads.push({ x: s.x + Math.cos(s.a) * o, z: s.z - Math.sin(s.a) * o, a: s.a, h: s.h }); }
       for (let i = 70; i < T.M - 20; i += 85) { const s = T.at(i + rnd.int(-8, 8)), o = rnd.range(-4, 4); this.goos.push({ x: s.x + Math.cos(s.a) * o, z: s.z - Math.sin(s.a) * o, r: 1.8, h: s.h }); }
-      this.state = 'count'; this.countT = 3.6;
+      this.state = 'count'; this.countT = this.net ? Infinity : 3.6; // online the server says when
       return;
     }
+    if (this.net) { this.state = 'count'; this.countT = Infinity; this.foodCap = 46; for (let i = 0; i < 46; i++) this.spawnFood(); return; } // 46: see internal/server/rooms.go
+    if (this.scenery) { this.foodCap = 30; for (let i = 0; i < 30; i++) this.spawnFood(); return; }
     const nFood = this.goal === 'feast' ? Math.round(clamp(this.target * 0.6, 20, 46)) : this.goal === 'boss' ? 9 : 20;
     this.foodCap = nFood;
     for (let i = 0; i < nFood; i++) this.spawnFood();
@@ -80,8 +83,8 @@ export class Game {
     if (this.goal === 'smash') for (let i = 0; i < this.target + 5; i++) this.spawnProp();
     else if (this.goal !== 'boss') for (let i = 0; i < 9; i++) this.spawnProp();
     if (this.goal === 'rescue') for (let i = 0; i < this.target; i++) { const p = w.randomSpot(rnd, 6, 22); this.minis.push({ id: this.nid++, x: p.x, z: p.z, y: w.height(p.x, p.z), a: rnd() * TAU, by: null, t: 0, speed: 0 }); }
-    if (!this.net) { const s = w.start, a = s.a + 2.2, d = this.goal === 'boss' ? 9 : 11; const q = { x: s.x + Math.sin(a) * d, z: s.z + Math.cos(a) * d }; w.clamp(q, 5); w.obstacles = w.obstacles.filter((o) => dist2(o, q) > 4); this.pad = { ...q, y: w.height(q.x, q.z), r: 2.4 }; }
-    if (monstersAllowed) {
+    { const s = w.start, a = s.a + 2.2, d = this.goal === 'boss' ? 9 : 11; const q = { x: s.x + Math.sin(a) * d, z: s.z + Math.cos(a) * d }; w.clamp(q, 5); w.obstacles = w.obstacles.filter((o) => dist2(o, q) > 4); this.pad = { ...q, y: w.height(q.x, q.z), r: 2.4 }; }
+    {
       if (this.goal === 'boss') this.boss = spawnBoss(this, L.boss);
       else for (let i = 0; i < this.monsterCap(); i++) this.spawnMonster();
     }
@@ -402,7 +405,7 @@ export class Game {
       for (const p of eaters) {
         const d = dist2(f, p), reach = p.r + 1.05;
         if (!f.pull && !this.world.track && d < reach + 1.5 && this.time - f.born > 0.4) { f.x += ((p.x - f.x) / d) * 8 * dt; f.z += ((p.z - f.z) / d) * 8 * dt; }
-        if (d < reach && f.y < p.y + 3.2 && f.y > p.y - 1.5 && this.time - f.born > 0.25) { if (this.net) { f.wait = true; this.net.eat(f.id); } else this.eat(f, p); break; }
+        if (d < reach && f.y < p.y + 3.2 && f.y > p.y - 1.5 && this.time - f.born > 0.25) { if (this.net && !this.world.track) { f.wait = true; this.net.eat(f.id); } else this.eat(f, p); break; }
       }
     }
     this.foods = this.foods.filter((f) => !f.gone);
@@ -411,6 +414,16 @@ export class Game {
     for (const o of this.hearts) for (const p of eaters) if (!p.npc && dist2(o, p) < p.r + 1.2) { o.gone = true; p.hp = Math.min(p.hpMax, p.hp + 30); this.emit('heart', { p, x: o.x, y: o.y, z: o.z }); break; }
     this.hearts = this.hearts.filter((o) => !o.gone);
   }
+  // online: the server decided who got a food; the replacement lands on the
+  // same spot for everybody
+  netEat(id, by, next) {
+    const f = this.foods.find((o) => o.id === id), p = this.players.find((q) => q.id === by);
+    if (f && p) { if (p.ctl === 'remote') { f.gone = true; p.chompT = 0.28; this.emit('pop', { x: f.x, y: f.y, z: f.z }); } else this.eat(f, p); this.foods = this.foods.filter((o) => !o.gone); }
+    const q = this.world.randomSpot(rng(this.seed ^ (next * 7919)), 3); this.addFood(q.x, q.z).id = next;
+  }
+  // online: another player bonked or laughed at someone near this client
+  netStun(p, t) { if (p.inv > 0 || p.stun > 0) return; p.stun = t; p.inv = t + 1.2; p.hurtT = 0.4; this.emit('hurt', { p, dmg: 0 }); }
+
   eat(f, p) {
     f.gone = true; p.chompT = 0.28; p.eaten++; p.laugh = Math.min(100, p.laugh + (this.world.track ? 7 : 4)); p.st = Math.min(p.stMax, p.st + 8); p.hp = Math.min(p.hpMax, p.hp + 1.5);
     if (p.npc) { f.gone = !this.world.track; f.born = this.time + 1; return; }

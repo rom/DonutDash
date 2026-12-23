@@ -21,8 +21,10 @@ the settings.
 
 ## Rules in short
 
-- **Alone** you play Meg and Bob together; you can also choose Meg, Bob or Mini Bob. **Two players**
-  share the level or, in races, the split screen.
+- **Alone** you play Meg and Bob together; you can also choose Meg, Bob, Mini Bob or
+  the Blue Pufferfish. **Two players** share the level or, in races, the split screen.
+- The **Blue Pufferfish** has no tools: it spins with its spikes out, hitting everything around
+  it. Monsters that hurt it are pricked, and holding jump makes it float down.
 - Winning a level opens the next one and gives XP, strength (you hit harder), stamina (you dash
   more often) and health. Each difficulty has its own progress; the hero's strength is shared.
 - Eating quickly builds a **combo** of up to five times the points. A hit ends it.
@@ -34,14 +36,16 @@ the settings.
 - A run lasts until you lose or quit. Its points are added up and can reach the **top 10** of
   its difficulty.
 
-| Difficulty | Lives | Monster health | Damage to you | Points |
-|---|---|---|---|---|
-| Super easy | 9 | ×0.45 | ×0.3 | ×0.5 |
-| Easy | 5 | ×0.7 | ×0.6 | ×0.75 |
-| Normal | 3 | ×1 | ×1 | ×1 |
-| Hard | 3 | ×1.3 | ×1.4 | ×1.5 |
-| Super hard | 2 | ×1.6 | ×1.8 | ×2 |
-| Insane | 1 | ×1.85 | ×2.2 | ×3 |
+| Difficulty | Lives | Time limit | Monster health | Damage to you | Points |
+|---|---|---|---|---|---|
+| Super easy | 9 | 6:00–8:15 | ×0.45 | ×0.3 | ×0.5 |
+| Easy | 5 | 5:00–6:53 | ×0.7 | ×0.6 | ×0.75 |
+| Normal | 3 | 4:00–5:30 | ×1 | ×1 | ×1 |
+| Hard | 3 | 1:50–3:20 | ×1.3 | ×1.4 | ×1.5 |
+| Super hard | 2 | 1:39–3:00 | ×1.6 | ×1.8 | ×2 |
+| Insane | 1 | 1:28–2:40 | ×1.85 | ×2.2 | ×3 |
+
+The time limit depends on the level; races and bosses have none. A quick win gives a star.
 
 ## Online
 

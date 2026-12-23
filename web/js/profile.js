@@ -1,7 +1,7 @@
 // What the browser remembers: settings and progress. Everything read from
 // localStorage is checked, because the arcade launcher (and curious players)
 // write there too.
-import { DIFF_IDS, newStats } from './sim/data.js';
+import { CHARS, DIFF_IDS, newStats } from './sim/data.js';
 import { LANGS, browserLang } from './i18n.js';
 
 export const THEMES = ['strawberry', 'mint', 'liquorice', 'galaxy', 'lava', 'vanilla', 'contrast'];
@@ -13,7 +13,7 @@ const defaults = () => ({ lang: '', name: '', diff: '', theme: 'strawberry', own
 const read = (k) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch { return {}; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private window: the session still works */ } };
 
-const oneOf = { lang: ['', ...LANGS], diff: ['', ...DIFF_IDS], theme: THEMES, quality: ['auto', 'low', 'medium', 'high', 'ultra'], touch: ['auto', 'on', 'off'], char: ['duo', 'meg', 'bob', 'mini'] };
+const oneOf = { lang: ['', ...LANGS], diff: ['', ...DIFF_IDS], theme: THEMES, quality: ['auto', 'low', 'medium', 'high', 'ultra'], touch: ['auto', 'on', 'off'], char: Object.keys(CHARS) };
 const range = { ui: [0.7, 1.6], master: [0, 1], music: [0, 1], sfx: [0, 1], sens: [0.3, 3] };
 function loadSettings() {
   const d = defaults(), s = read('donutdash.settings');

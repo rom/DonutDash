@@ -243,7 +243,7 @@ func randID(n int) string {
 }
 
 func cleanChar(s string) string {
-	if slices.Contains([]string{"duo", "meg", "bob", "mini"}, s) {
+	if slices.Contains([]string{"duo", "meg", "bob", "mini", "puffer"}, s) {
 		return s
 	}
 	return "duo"

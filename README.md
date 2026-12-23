@@ -94,7 +94,8 @@ levels. `make test-e2e` also needs Playwright with Chromium and plays the real c
 - Game design: Farfar Robert
 - Game implementation: Claude
 
-The game shows them after the last film and under *About* on the main menu.
+The game shows them after the last boss, in the adventure and in Boss rush, and under *About* on
+the main menu.
 
 ## Licences
 

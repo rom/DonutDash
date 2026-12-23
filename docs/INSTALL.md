@@ -108,6 +108,12 @@ Donut Dash works in [arcadelauncher](https://github.com/rom/arcadelauncher) like
 2. Copy [deploy/arcade/donutdash.jpg](../deploy/arcade/donutdash.jpg) to `web/img/covers/`.
 3. Run `make build` and `make games` in the launcher.
 
+To update the game later, add `-u`; without it the launcher builds the copy it already has:
+
+```bash
+scripts/build-games.sh -u donutdash
+```
+
 What works together: starting and stopping, the launcher's language, its hall of fame, gamepads,
 and leaving. A tap on Esc pauses the game and holding it leaves. The title screen and the pause menu
 also get a button that goes back to the arcade.

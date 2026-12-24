@@ -7,10 +7,10 @@ import { botInput } from './sim/ai.js';
 import { LEVELS, DIFFS, DIFF_IDS, TOOLS, TOOL_IDS, newStats, levelUp } from './sim/data.js';
 import { TitleScene } from './scene.js';
 import { Hud } from './ui/hud.js';
-import { screens } from './ui/screens.js';
+import { screens, flags } from './ui/screens.js';
 import { h, $, moveFocus } from './ui/dom.js';
 import { icon } from './ui/icons.js';
-import { T, loadLangs, setLang, LANGS } from './i18n.js';
+import { T, has, loadLangs, setLang, LANGS } from './i18n.js';
 import { settings, saveSettings, progress, saveProgress, currentLang } from './profile.js';
 import { input, bindingText, isTouch } from './input.js';
 import { sound } from './audio/sound.js';
@@ -27,7 +27,7 @@ class App {
 
   async start() {
     this.ui = $('#ui'); this.canvas = $('#view');
-    await Promise.all([loadLangs(), fetch('api/config').then((r) => r.json()).then((c) => Object.assign(this.config, c)).catch(() => {})]); if (!settings.lang && this.config.language) settings.lang = this.config.language; if (LANGS.includes(params.get('lang'))) { settings.lang = params.get('lang'); saveSettings(); } setLang(currentLang());
+    await Promise.all([loadLangs(), fetch('api/config').then((r) => r.json()).then((c) => Object.assign(this.config, c)).catch(() => {})]); if (LANGS.includes(params.get('lang'))) { settings.lang = params.get('lang'); saveSettings(); } setLang(currentLang(this.config.language));
     try { this.stage = new Stage(this.canvas); } catch (e) { console.error(e); this.loading(T('nogl'), 0, true); return; }
     this.stage.say = (n) => sound.play(n); this.stage.bossName = (id) => this.bossTitle(id); this.scene = new TitleScene(this.stage); this.hud = new Hud($('#hud')); this.applySettings(); this.touchUI(); input.attach(this.canvas, $('#touch'));
     input.onPause = (k) => this.pauseKey(k); input.onAny = (e) => this.any(e); input.onNav = (d) => { if (this.ui.hidden) return false; sound.play('hover'); return moveFocus(d, this.ui); };
@@ -49,7 +49,7 @@ class App {
 
   // --- screens ------------------------------------------------------------------
   show(name, args, keep) {
-    const top = keep ? $('.scroll', this.ui)?.scrollTop : 0, key = keep && document.activeElement?.textContent; this.screen = name; this.args = args; this.idle = 0; if (!name) { this.ui.replaceChildren(); this.ui.hidden = true; return; } if (this.state === 'menu' && name !== 'gallery') this.scene.home(); this.ui.hidden = false; this.ui.dataset.screen = name; this.ui.dataset.over = String(this.state !== 'menu'); this.ui.replaceChildren(screens[name](this, args)); const sc = $('.scroll', this.ui); if (sc && top) sc.scrollTop = top; const all = [...this.ui.querySelectorAll('button:not(:disabled)')]; (key && all.find((b) => b.textContent === key) || $('.first', this.ui) || all[all.length > 1 && name !== 'title' ? 1 : 0])?.focus({ preventScroll: true });
+    const top = keep ? $('.scroll', this.ui)?.scrollTop : 0, key = keep && document.activeElement?.textContent; this.screen = name; this.args = args; this.idle = 0; if (!name) { this.ui.replaceChildren(); this.ui.hidden = true; return; } if (this.state === 'menu' && name !== 'gallery') this.scene.home(); this.ui.hidden = false; this.ui.dataset.screen = name; this.ui.dataset.over = String(this.state !== 'menu'); this.ui.replaceChildren(screens[name](this, args), flags(this, 'corner')); const sc = $('.scroll', this.ui); if (sc && top) sc.scrollTop = top; const all = [...this.ui.querySelectorAll('button:not(:disabled)')]; (key && all.find((b) => b.textContent === key) || $('.first', this.ui) || all[all.length > 1 && name !== 'title' ? 1 : 0])?.focus({ preventScroll: true });
   }
   confirm(text, yes, no) { this.show('confirm', { text, yes, no }); }
   loading(text, f, stuck) { const l = $('#load'); l.hidden = false; l.classList.toggle('stuck', !!stuck); $('p', l).textContent = text; $('.bar', l).style.setProperty('--v', f); }
@@ -91,18 +91,18 @@ class App {
   credits(done) { this.mode('over'); this.show('about', { done }); }
 
   finished() { // win or lose, a moment after the last event
-    const g = this.game, p = this.play, r = g.result, lost = { ko: 'lose.ko', time: 'lose.time', place: 'lose.place' }[r.why], out = { ...r, head: r.won ? (g.boss ? T('win.boss', { b: T('boss.' + g.boss.id) }) : T('win.head')) : T(lost) }; this.mode('over');
+    const g = this.game, p = this.play, r = g.result, lost = { ko: 'lose.ko', time: 'lose.time', place: 'lose.place' }[r.why], out = { ...r, head: () => (r.won ? (g.boss ? T('win.boss', { b: T('boss.' + g.boss.id) }) : T('win.head')) : T(lost)) }; this.mode('over');
     if (p.mode === 'demo') return this.nextDemo(); if (p.mode === 'race') return this.raceResult(g, out);
     if (this.run) { this.run.score += r.score; this.run.level = p.level; out.total = this.run.score; }
-    if (p.mode === 'rush') { const i = RUSH.indexOf(p.level); if (r.won && i + 1 < RUSH.length) { out.actions = [[T('rush.n', { a: i + 2, b: RUSH.length }), () => this.begin({ ...p, level: RUSH[i + 1], lives: g.lives })], [T('title'), () => this.over(() => this.title())]]; delete out.stars; return this.show('result', out); } delete out.stars; const end = () => this.over(() => { out.actions = [[T('again'), () => this.rush()], [T('title'), () => this.title()]]; this.show('result', out); }); if (!r.won) return end(); out.head = T('win.all'); return this.credits(end); }
+    if (p.mode === 'rush') { const i = RUSH.indexOf(p.level); if (r.won && i + 1 < RUSH.length) { out.actions = [[() => T('rush.n', { a: i + 2, b: RUSH.length }), () => this.begin({ ...p, level: RUSH[i + 1], lives: g.lives })], [() => T('title'), () => this.over(() => this.title())]]; delete out.stars; return this.show('result', out); } delete out.stars; const end = () => this.over(() => { out.actions = [[() => T('again'), () => this.rush()], [() => T('title'), () => this.title()]]; this.show('result', out); }); if (!r.won) return end(); out.head = () => T('win.all'); return this.credits(end); }
     const d = this.diff, n = p.level; if (r.won) { const first = n > progress.won[d], up = levelUp(progress.stats, n, r.score, first); progress.stats = up.stats; out.gain = up.gain; if (first) { progress.won[d] = n; out.tool = TOOL_IDS.find((t) => TOOLS[t].unlock === n + 1); } progress.stars[d][n] = Math.max(progress.stars[d][n] || 0, r.stars); if (r.score > (progress.best[d][n] || 0)) { out.record = !!progress.best[d][n]; progress.best[d][n] = r.score; } if (n === 40) progress.ended = true; saveProgress(); }
-    if (r.won && n < 40) { out.actions = [[T('next'), () => this.begin({ ...p, level: n + 1 })], [T('map'), () => this.over(() => this.toMap(p))]]; [1, 2, 3].forEach((k) => k <= r.stars && setTimeout(() => sound.play('star', { i: k - 1 }), k * 250)); return this.show('result', out); }
-    if (r.won) return this.filmScene('ending', () => this.credits(() => { out.head = T('win.all'); this.over(() => { out.actions = [[T('title'), () => this.title()]]; this.show('result', out); }); }));
-    this.over(() => { out.actions = [[T('again'), async () => { await this.newRun('campaign', p.players); this.begin(p, true); }], [T('map'), () => this.toMap(p)]]; this.show('result', out); });
+    if (r.won && n < 40) { out.actions = [[() => T('next'), () => this.begin({ ...p, level: n + 1 })], [() => T('map'), () => this.over(() => this.toMap(p))]]; [1, 2, 3].forEach((k) => k <= r.stars && setTimeout(() => sound.play('star', { i: k - 1 }), k * 250)); return this.show('result', out); }
+    if (r.won) return this.filmScene('ending', () => this.credits(() => { out.head = () => T('win.all'); this.over(() => { out.actions = [[() => T('title'), () => this.title()]]; this.show('result', out); }); }));
+    this.over(() => { out.actions = [[() => T('again'), async () => { await this.newRun('campaign', p.players); this.begin(p, true); }], [() => T('map'), () => this.toMap(p)]]; this.show('result', out); });
   }
   async toMap(p) { await this.title(); if (this.screen === 'title') this.show('map', { players: p.players, level: Math.min(40, p.level + 1) }); }
   raceResult(g, out) {
-    const p = this.play, l = [...g.players].sort((a, b) => a.place - b.place), t = Math.min(...this.me.map((q) => q.done || 1e9)); if (t < 1e9 && t < (progress.laps[p.level] || 1e9)) { out.record = !!progress.laps[p.level]; progress.laps[p.level] = Math.round(t * 100) / 100; saveProgress(); } const place = Math.min(...this.me.map((q) => q.place)); out.head = place === 1 ? T('race.won') : T('race.place', { n: place }); out.won = place <= 3; delete out.stars; delete out.bonus; out.extra = h('ol.podium', l.map((q) => h('li' + (this.me.includes(q) ? '.me' : ''), h('b', q.place + '.'), h('span', q.npc ? T('mon.' + q.model) : this.me.length > 1 ? T('map.p', { n: this.me.indexOf(q) + 1 }) : settings.name || T('char.' + q.char))))); out.actions = [[T('again'), () => this.begin(p, true)], [T('back'), async () => { await this.title(); this.show('race', { track: p.level, players: p.players }); }]]; this.show('result', out);
+    const p = this.play, l = [...g.players].sort((a, b) => a.place - b.place), t = Math.min(...this.me.map((q) => q.done || 1e9)); if (t < 1e9 && t < (progress.laps[p.level] || 1e9)) { out.record = !!progress.laps[p.level]; progress.laps[p.level] = Math.round(t * 100) / 100; saveProgress(); } const place = Math.min(...this.me.map((q) => q.place)); out.head = () => (place === 1 ? T('race.won') : T('race.place', { n: place })); out.won = place <= 3; delete out.stars; delete out.bonus; const mine = this.me; out.extra = () => h('ol.podium', l.map((q) => h('li' + (mine.includes(q) ? '.me' : ''), h('b', q.place + '.'), h('span', q.npc ? T('mon.' + q.model) : mine.length > 1 ? T('map.p', { n: mine.indexOf(q) + 1 }) : settings.name || T('char.' + q.char))))); out.actions = [[() => T('again'), () => this.begin(p, true)], [() => T('back'), async () => { await this.title(); this.show('race', { track: p.level, players: p.players }); }]]; this.show('result', out);
   }
 
   // --- runs and the top 10 ------------------------------------------------------------
@@ -110,7 +110,7 @@ class App {
   // hand in the run; asks for a name first when it made the list
   async over(then) {
     const run = this.run; this.run = null; if (!run || !run.score || !run.token) return then(); let top = false; try { const { scores } = await (await fetch('api/scores?difficulty=' + run.diff)).json(); top = scores.length < 10 || run.score > scores[scores.length - 1].score; } catch { return then(); }
-    const send = async (name) => { try { const r = await this.submit(run, name), j = await r.json(); if (!r.ok) this.toast(T('score.err', { e: j.error })); else if (j.rank) this.toast(T('score.rank', { n: j.rank })); } catch { this.toast(T('score.offline')); } then(); }; if (top) this.show('name', { score: run.score, done: send }); else send(settings.name);
+    const send = async (name) => { try { const r = await this.submit(run, name), j = await r.json(); if (!r.ok) this.toast(T(has('score.err.' + j.error) ? 'score.err.' + j.error : 'score.err')); else if (j.rank) this.toast(T('score.rank', { n: j.rank })); } catch { this.toast(T('score.err')); } then(); }; if (top) this.show('name', { score: run.score, done: send }); else send(settings.name);
   }
   submit(run, name) { return fetch('api/scores', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ run: run.token, name, score: run.score, difficulty: run.diff, level: run.level, mode: run.mode, players: run.players }) }); }
   endRun() { const r = this.run; this.run = null; if (r && r.score && r.token) this.submit(r, settings.name).catch(() => {}); }
@@ -137,7 +137,7 @@ class App {
     const app = this, n = { sock: null, results: null, send: (t, o) => n.sock?.send(t, o), close() { n.sock?.close(); n.sock = null; }, connect() { n.close(); n.results = null; n.sock = new Net((m) => n.on(m)); }, host() { n.connect(); n.send('host', { name: settings.name, char: settings.char }); }, join(code) { n.connect(); n.send('join', { code, name: settings.name, char: settings.char }); }, async leave(error) { n.send('leave'); n.close(); if (app.play?.mode === 'net') await app.title(); app.show('online', { error }); },
       on(m) {
         const g = app.play?.mode === 'net' ? app.game : null, find = (id) => g?.players.find((p) => p.id === id), me = app.me?.[0]; switch (m.t) {
-          case 'room': n.room = m; if (app.state === 'menu') app.show('lobby', m, app.screen === 'lobby'); break; case 'err': n.close(); app.show('online', { error: T('net.err.' + m.err) }); break; case 'lost': n.sock = null; n.leave(T('net.lost')); break; case 'load': n.begin(m); break; case 'go': if (g) { g.countT = 3.6; n.wait = false; } else n.early = true; break;
+          case 'room': n.room = m; if (app.state === 'menu') app.show('lobby', m, app.screen === 'lobby'); break; case 'err': n.close(); app.show('online', { error: () => T('net.err.' + m.err) }); break; case 'lost': n.sock = null; n.leave(() => T('net.lost')); break; case 'load': n.begin(m); break; case 'go': if (g) { g.countT = 3.6; n.wait = false; } else n.early = true; break;
           case 's': if (!g) return; if (m.left !== undefined && g.goal === 'feast') g.left = m.left; for (const [id, s, c] of m.all || []) { const p = find(id); if (!p) continue; p.netCount = c; if (p.ctl === 'remote') applyState(p, s); } break;
           case 'eat': g?.netEat(m.food, m.by, m.new); { const p = find(m.by); if (p) p.netCount = (p.netCount || 0) + 1; } break; case 'bonk': if (g && m.id === me.id) g.netStun(me, 0.7); break; case 'laugh': { const p = find(m.by); if (p && p !== me) { p.laughT = 2.4; g.emit('laugh', { p }); if (Math.hypot(p.x - me.x, p.z - me.z) < 30) g.netStun(me, 1.3); } break; }
           case 'finish': { const p = find(m.by); if (p && p !== me) { p.done = m.time; p.place = ++g.places; } break; } case 'left': { const p = find(m.id); if (p) { p.gone = true; g.players = g.players.filter((q) => q !== p); } break; } case 'end': n.results = m; n.end(); break;

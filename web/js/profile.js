@@ -27,7 +27,8 @@ function loadSettings() {
 }
 export const settings = loadSettings();
 export const saveSettings = () => write('donutdash.settings', settings);
-export const currentLang = () => settings.lang || browserLang();
+// the player's choice, the browser's language, the server's suggestion
+export const currentLang = (fallback) => settings.lang || browserLang() || fallback || 'en';
 
 function loadProgress() {
   const p = read('donutdash.progress'), n = (v, lo, hi, d) => (Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d), out = { stats: newStats(), won: {}, stars: {}, best: {}, laps: {}, met: [], intro: !!p.intro, ended: !!p.ended };

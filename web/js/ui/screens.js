@@ -10,7 +10,10 @@ import { LEVELS, DIFFS, DIFF_IDS, TOOLS, TOOL_IDS, FOODS, FOOD_PTS, ROBOTS, MONS
 const btn = (text, onclick, c = '', ic) => h('button' + (c ? '.' + c.split(' ').join('.') : ''), { type: 'button', onclick }, ic && icon(ic), h('span', text));
 const seg = (items, cur, pick, label) => h('div.seg', { role: 'radiogroup', 'aria-label': label }, items.map(([v, t]) => h('button' + (v === cur ? '.on' : ''), { type: 'button', role: 'radio', 'aria-checked': String(v === cur), onclick: () => pick(v) }, t)));
 const page = (title, back, ...kids) => h('section.page', h('header', btn(T('back'), back, 'back'), h('h1', title)), h('div.scroll', kids));
-export const flags = (app, c = '') => h('div.flags' + (c ? '.' + c : ''), { role: 'group', 'aria-label': T('menu.lang') }, LANGS.map((l) => h('button.flag' + (l === lang ? '.on' : ''), { type: 'button', title: { en: 'English', sv: 'Svenska' }[l], 'aria-label': { en: 'English', sv: 'Svenska' }[l], 'aria-pressed': String(l === lang), lang: l, onclick: () => app.setLang(l) }, h('img', { src: 'img/' + l + '.svg', alt: '' }), h('span', { en: 'English', sv: 'Svenska' }[l]))));
+const NAMES = { en: 'English', sv: 'Svenska' };
+// the flags in the top right corner of every screen, and (with names) in the settings
+export const flags = (app, c) => h('div.flags.' + c, { role: 'radiogroup', 'aria-label': 'Language · Språk', onmousedown: (e) => e.preventDefault() }, LANGS.map((l) => h('button.flag' + (l === lang ? '.on' : ''), { type: 'button', role: 'radio', title: NAMES[l], 'aria-label': NAMES[l], 'aria-checked': String(l === lang), lang: l, onclick: () => app.setLang(l) }, h('img', { src: 'img/' + l + '.svg', alt: '' }), c === 'inline' && h('span', NAMES[l]))));
+const say = (x) => (typeof x === 'function' ? x() : x); // texts that must follow a change of language are functions
 const charPick = (cur, pick, small) => h('div.chars' + (small ? '.small' : ''), Object.keys(CHARS).map((c) => h('button.char' + (c === cur ? '.on' : ''), { type: 'button', 'aria-pressed': String(c === cur), title: T('char.' + c + '.d'), onclick: () => pick(c) }, icon('char:' + c), h('span', T('char.' + c)))));
 const diffPick = (app, redraw) => h('div.field', h('h2', T('diff')), seg(DIFF_IDS.map((d) => [d, T('diff.' + d)]), app.diff, (d) => { settings.diff = d; saveSettings(); redraw(); }, T('diff')), h('p.note', T('diff.' + app.diff + '.d')));
 
@@ -24,7 +27,7 @@ export const screens = {
     const next = Math.min(40, progress.won[app.diff] + 1);
     return h('section.title', h('div.logo', { 'aria-label': 'Donut Dash', role: 'heading', 'aria-level': '1' }, h('div', { 'aria-hidden': 'true' }, 'D', icon('donut'), 'NUT'), h('div.dash', { 'aria-hidden': 'true' }, 'DASH')), h('p.tag', T('app.tagline')),
       h('nav', btn(next > 1 ? T('menu.continue', { n: next }) : T('menu.play'), () => app.show('map', { players: 1 }), 'big first'), h('div.grid2', btn(T('menu.two'), () => app.show('map', { players: 2 })), btn(T('menu.online'), () => app.show('online')), btn(T('menu.race'), () => app.show('race')), btn(T('menu.rush'), () => app.show('rush')), btn(T('menu.scores'), () => app.show('scores')), btn(T('menu.heroes'), () => app.show('gallery')), btn(T('menu.settings'), () => app.show('settings')), btn(T('menu.help'), () => app.show('help')), btn(T('menu.demo'), () => app.demo()), btn(T('menu.about'), () => app.show('about'))), h('div.row', document.fullscreenEnabled && btn(T('menu.full'), () => app.fullscreen(), 'small', 'full'), app.framed && btn(T('menu.arcade'), () => app.exitToArcade(), 'small'))),
-      flags(app), h('div.ver', app.config.version ? 'v' + app.config.version.replace(/^v/, '') : ''));
+      h('div.ver', app.config.version ? 'v' + app.config.version.replace(/^v/, '') : ''));
   },
 
   map(app, a) {
@@ -56,7 +59,7 @@ export const screens = {
 
   online(app, a = {}) {
     if (!app.config.online) return page(T('net.head'), () => app.title(), h('p.lead', T('net.off'))); const name = h('input', { type: 'text', maxLength: 16, value: settings.name, placeholder: 'Bob', 'aria-label': T('score.name'), oninput: () => { settings.name = name.value; saveSettings(); } }), code = h('input.code', { type: 'text', maxLength: 4, autocapitalize: 'characters', autocomplete: 'off', spellcheck: false, 'aria-label': T('net.code'), placeholder: 'ABCD', oninput: () => { code.value = code.value.toUpperCase().replace(/[^A-Z]/g, ''); }, onkeydown: (e) => { if (e.key === 'Enter') join(); } }), join = () => { if (code.value.length === 4) app.net.join(code.value); };
-    return page(T('net.head'), () => app.title(), h('p.lead', T('net.d')), a.error && h('p.error', { role: 'alert' }, a.error), h('div.field', h('h2', T('score.name')), name), h('div.field', h('h2', T('map.char')), charPick(settings.char, (c) => { settings.char = c; saveSettings(); app.show('online', {}, true); })), h('div.cols', h('div.field', h('h2', T('net.host')), btn(T('net.host'), () => app.net.host(), 'big')), h('div.field', h('h2', T('net.code')), h('div.row', code, btn(T('net.join'), join, 'big')))));
+    return page(T('net.head'), () => app.title(), h('p.lead', T('net.d')), a.error && h('p.error', { role: 'alert' }, say(a.error)), h('div.field', h('h2', T('score.name')), name), h('div.field', h('h2', T('map.char')), charPick(settings.char, (c) => { settings.char = c; saveSettings(); app.show('online', {}, true); })), h('div.cols', h('div.field', h('h2', T('net.host')), btn(T('net.host'), () => app.net.host(), 'big')), h('div.field', h('h2', T('net.code')), h('div.row', code, btn(T('net.join'), join, 'big')))));
   },
 
   lobby(app, r) {
@@ -73,7 +76,7 @@ export const screens = {
       sect('set.gfx', h('h3', T('set.quality')), seg(['auto', 'low', 'medium', 'high', 'ultra'].map((q) => [q, T('q.' + q)]), settings.quality, (q) => set('quality', q), T('set.quality')), check('dyn', T('set.dyn')), check('fps', T('set.fps'))),
       sect('set.sound', slide('master', T('set.master'), 0, 1, 0.05), slide('music', T('set.music'), 0, 1, 0.05), slide('sfx', T('set.sfx'), 0, 1, 0.05), btn(T('set.laughtest'), () => { sound.unlock(); sound.play('laugh'); })),
       sect('set.keys', h('table.keys', h('thead', h('tr', h('th'), h('th', T('map.p', { n: 1 })), h('th', T('map.p', { n: 2 })))), h('tbody', ACTIONS.map((x) => h('tr', h('td', T('act.' + x)), h('td', bind(0, x)), h('td', bind(1, x)))))), h('div.row', btn(T('set.reset'), () => { resetKeys(); redraw(); })), h('p.note', T('set.pad')), slide('sens', T('set.sens'), 0.3, 3, 0.1), check('invert', T('set.invert')), h('h3', T('set.touch')), seg([['auto', T('set.auto')], ['on', T('on')], ['off', T('off')]], settings.touch, (v) => set('touch', v), T('set.touch'))),
-      !a.paused && sect('set.films', h('div.row', btn(T('set.film1'), () => app.filmOnly('opening')), h('button', { type: 'button', disabled: !progress.ended && !app.config.unlockAll, title: progress.ended ? '' : T('set.film2lock'), onclick: () => app.filmOnly('ending') }, T('set.film2')))), !a.paused && sect('set.data', btn(T('set.wipe'), () => app.confirm(T('set.wipeq'), () => { wipeProgress(); redraw(); }, redraw), 'danger')));
+      !a.paused && sect('set.films', h('div.row', btn(T('set.film1'), () => app.filmOnly('opening')), h('button', { type: 'button', disabled: !progress.ended && !app.config.unlockAll, title: progress.ended ? '' : T('set.film2lock'), onclick: () => app.filmOnly('ending') }, T('set.film2')))), !a.paused && sect('set.data', btn(T('set.wipe'), () => app.confirm(() => T('set.wipeq'), () => { wipeProgress(); redraw(); }, redraw), 'danger')));
   },
 
   help(app, a = {}) {
@@ -88,22 +91,22 @@ export const screens = {
 
   // 'about' on the main menu, and the credits after the last film (a.done goes on)
   about(app, a = {}) {
-    const born = performance.now(), end = !!a.done, head = T(end ? 'credits.head' : 'menu.about');
+    const born = (a.born ??= performance.now()), end = !!a.done, head = T(end ? 'credits.head' : 'menu.about');
     return h('section.dialog.credits', { role: 'dialog', 'aria-label': head }, h('h1', head), h('div.donuts', { 'aria-hidden': 'true' }, CREDITS.map(() => icon('donut'))), !end && h('p', T('about.game')),
       h('dl', CREDITS.map(([k, who], i) => h('div', { vars: { d: 0.25 + i * (end ? 0.7 : 0.15) + 's' } }, h('dt', T('credits.' + k)), h('dd', who)))), end ? h('p.lead', T('credits.thanks')) : h('p.note', T('about.with') + (app.config.version ? ' · v' + app.config.version.replace(/^v/, '') : '')),
       // whoever still hammers the keys after the last boss must not close the credits unseen
       end ? btn(T('continue'), () => { if (performance.now() - born > 2500) a.done(); }, 'big first late') : btn(T('back'), () => app.title(), 'back big first'));
   },
 
-  confirm(app, a) { return h('section.dialog', { role: 'alertdialog', 'aria-label': a.text }, h('p.lead', a.text), btn(T('yes'), a.yes, 'danger'), btn(T('no'), a.no, 'big first')); },
+  confirm(app, a) { return h('section.dialog', { role: 'alertdialog', 'aria-label': say(a.text) }, h('p.lead', say(a.text)), btn(T('yes'), a.yes, 'danger'), btn(T('no'), a.no, 'big first')); },
 
   result(app, r) {
-    const row = (k, v) => h('div', h('span', T(k)), h('b', v)); return h('section.dialog.result' + (r.won ? '.won' : '.lost'), h('h1', r.head), r.won && r.stars !== undefined && h('div.bigstars', [1, 2, 3].map((k) => h('i' + (k <= r.stars ? '.on' : ''), { vars: { d: k * 0.25 + 's' } }, icon('star')))), h('div.nums', row('res.score', num(r.score)), r.bonus ? row('res.bonus', num(r.bonus)) : null, row('res.time', clock(r.time)), row('res.eaten', num(r.eaten)), r.kills ? row('res.kills', num(r.kills)) : null, r.total ? row('res.run', num(r.total)) : null), r.record && h('p.rec', T('res.record')), r.gain && h('div.gain', h('b', T('res.stronger')), ['xp', 'strength', 'stamina', 'hp'].map((k) => h('span', '+' + r.gain[k] + ' ' + T('stat.' + k)))), r.tool && h('p.rec', icon('tool:' + r.tool), ' ', T('tool.new', { t: T('tool.' + r.tool) })), r.extra, h('div.col', r.actions.map(([t, f], i) => btn(t, f, i ? '' : 'big first'))));
+    const row = (k, v) => h('div', h('span', T(k)), h('b', v)); return h('section.dialog.result' + (r.won ? '.won' : '.lost'), h('h1', say(r.head)), r.won && r.stars !== undefined && h('div.bigstars', [1, 2, 3].map((k) => h('i' + (k <= r.stars ? '.on' : ''), { vars: { d: k * 0.25 + 's' } }, icon('star')))), h('div.nums', row('res.score', num(r.score)), r.bonus ? row('res.bonus', num(r.bonus)) : null, row('res.time', clock(r.time)), row('res.eaten', num(r.eaten)), r.kills ? row('res.kills', num(r.kills)) : null, r.total ? row('res.run', num(r.total)) : null), r.record && h('p.rec', T('res.record')), r.gain && h('div.gain', h('b', T('res.stronger')), ['xp', 'strength', 'stamina', 'hp'].map((k) => h('span', '+' + r.gain[k] + ' ' + T('stat.' + k)))), r.tool && h('p.rec', icon('tool:' + r.tool), ' ', T('tool.new', { t: T('tool.' + r.tool) })), r.extra?.(), h('div.col', r.actions.map(([t, f], i) => btn(say(t), f, i ? '' : 'big first'))));
   },
 
   // the end of a run: name for the top 10
   name(app, a) {
-    const f = h('input.nameinput', { type: 'text', maxLength: 16, value: settings.name, placeholder: 'Bob', autocomplete: 'off', 'aria-label': T('score.name'), onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); ok(); } } }), ok = () => { settings.name = f.value.trim(); saveSettings(); a.done(settings.name); }; setTimeout(() => f.focus(), 50); return h('section.dialog', { role: 'dialog' }, h('h1', T('score.made')), h('div.huge', num(a.score)), h('label.slide', h('span', T('score.name')), f), btn(T('save'), ok, 'big'));
+    const f = h('input.nameinput', { type: 'text', maxLength: 16, value: a.name ?? settings.name, oninput: () => { a.name = f.value; }, placeholder: 'Bob', autocomplete: 'off', 'aria-label': T('score.name'), onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); ok(); } } }), ok = () => { settings.name = f.value.trim(); saveSettings(); a.done(settings.name); }; setTimeout(() => f.focus(), 50); return h('section.dialog', { role: 'dialog' }, h('h1', T('score.made')), h('div.huge', num(a.score)), h('label.slide', h('span', T('score.name')), f), btn(T('save'), ok, 'big'));
   },
 };
 export { has };

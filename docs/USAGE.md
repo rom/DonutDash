@@ -84,7 +84,7 @@ DONUTDASH_PORT=9000 ./bin/donutdash
 | `-tls`, `-tls-cert`, `-tls-key` | `tls`, `tlsCert`, `tlsKey` | off | HTTPS |
 | `-redirect-http-port` | `redirectHttpPort` | `0` | port that sends http visitors to https |
 | `-acme-webroot` | `acmeWebroot` | none | Let's Encrypt challenges, served on that port |
-| `-language` | `language` | browser's | language for new players: `en` or `sv` |
+| `-language` | `language` | | language for browsers that prefer neither English nor Swedish: `en` or `sv` |
 | `-difficulty` | `difficulty` | `normal` | difficulty for new players |
 | `-demo-after` | `demoAfter` | `1m` | start the demo after this long on the title screen; `0s` = never |
 | `-unlock-all` | `unlockAll` | `false` | let players start on any level |

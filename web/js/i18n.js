@@ -6,7 +6,7 @@ export async function loadLangs() {
   await Promise.all(LANGS.map(async (l) => { const r = await fetch('i18n/' + l + '.json'); if (!r.ok) throw new Error('i18n ' + r.status); dict[l] = await r.json(); }));
 }
 export function setLang(l) { lang = LANGS.includes(l) ? l : 'en'; document.documentElement.lang = lang; }
-export function browserLang() { for (const l of navigator.languages || [navigator.language]) { const s = String(l).slice(0, 2).toLowerCase(); if (LANGS.includes(s)) return s; } return 'en'; }
+export function browserLang() { for (const l of navigator.languages || [navigator.language]) { const s = String(l).slice(0, 2).toLowerCase(); if (LANGS.includes(s)) return s; } return ''; }
 export const has = (k) => k in dict.en;
 export const T = (k, v) => (dict[lang]?.[k] ?? dict.en?.[k] ?? k).replace(/\{(\w+)\}/g, (m, n) => (v && n in v ? v[n] : m));
 export const num = (n) => Math.round(n).toLocaleString(lang === 'sv' ? 'sv-SE' : 'en-GB');

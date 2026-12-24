@@ -39,7 +39,7 @@ computers, phones and TVs on your network reach it, add `-listen 0.0.0.0`.
 - **XP, strength and stamina** grow with every level you win.
 - **One player, two on the same screen, or 2–8 online**, plus quick races and a boss rush.
 - **Six difficulties**, from super easy to insane, each with its own top 10.
-- **English and Swedish**, chosen with a flag on the title screen or in the settings.
+- **English and Swedish**, chosen with a flag in the top right corner or in the settings.
 - Films, music for each level, demo mode, built-in help, seven colour themes, keys you can
   change, gamepads, touch controls, and a layout for everything from phones to 4K TVs.
 

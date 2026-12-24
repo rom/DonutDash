@@ -127,7 +127,7 @@ func (c *Config) flags(fs *flag.FlagSet) {
 	fs.BoolVar(&c.Landlock, "landlock", c.Landlock, "part of the sandbox: file and port access")
 	fs.BoolVar(&c.Seccomp, "seccomp", c.Seccomp, "part of the sandbox: system call filter")
 	fs.BoolVar(&c.DropCaps, "drop-capabilities", c.DropCaps, "part of the sandbox: give up all capabilities")
-	fs.StringVar(&c.Language, "language", c.Language, "language for new players: en, sv, or empty for the browser's language")
+	fs.StringVar(&c.Language, "language", c.Language, "language for browsers that prefer neither English nor Swedish: en, sv, or empty for English")
 	fs.StringVar(&c.Difficulty, "difficulty", c.Difficulty, "difficulty for new players: "+strings.Join(Difficulties, ", "))
 	fs.Var(&c.DemoAfter, "demo-after", "start the demo after this long without input on the title screen (0s = never)")
 	fs.BoolVar(&c.UnlockAll, "unlock-all", c.UnlockAll, "let players start on any level")
